@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>Getting the token: every parameter, and why (MCP + Next.js course)</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* lesson-specific */
+:root{--c4-fill:#f6e1ea;--c4-stroke:#a83a68;--c4-text:#6e1f42}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--c4-fill:#3a1f2b;--c4-stroke:#e48ab0;--c4-text:#f6cfe0}}
+:root[data-theme=dark]{--c4-fill:#3a1f2b;--c4-stroke:#e48ab0;--c4-text:#f6cfe0}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.tokchip{font:500 12px var(--mono);fill:var(--c4-text)}
+.okt{fill:var(--good);font:600 13px var(--sans)} .badt{fill:var(--bad);font:600 13px var(--sans)}
+.lifeline{stroke:var(--border-strong);stroke-dasharray:3 4}
+/* parameter table */
+.ptwrap{overflow-x:auto;margin-top:12px}
+table.ptable{width:100%;border-collapse:collapse;font:400 14.5px/1.45 var(--sans)}
+.ptable th,.ptable td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--border)}
+.ptable th{font-weight:600;color:var(--text2);font-size:13px;background:var(--sunk)}
+.ptable td:first-child{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.ptable tr.grp td{font:600 13px var(--sans);color:var(--accent);background:var(--surface);padding-top:14px;white-space:normal}
+/* explorer */
+.vin{width:100%;font:400 14px var(--mono);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:8px 10px}
+.vrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.verdicts{display:grid;gap:6px;margin-top:10px;font:400 14.5px/1.45 var(--sans)}
+.verdicts div{border-radius:10px;padding:8px 12px;border:1.5px solid}
+.verdicts .ok{background:var(--good-soft);border-color:var(--good)}
+.verdicts .no{background:var(--bad-soft);border-color:var(--bad)}
+.verdicts .warn{background:var(--c2-fill);border-color:var(--c2-stroke);color:var(--c2-text)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.presets button{font:400 12.5px var(--mono);padding:4px 9px}
+svg text{white-space:pre}
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>Getting the token: every parameter, and why</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 6 of 9</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~16 min</span>
+  <span class="tag">Needs: lesson 5</span>
+  <span class="tag">MCP spec 2026-07-28</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> explain every parameter in the authorization request and the token request an MCP client sends, and say which attack each one stops.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>The client knows where to log in. Now what does it actually send?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 250" role="img" aria-label="Sequence: the MCP client sends an authorization request through the browser, gets a code back through the browser, then sends a token request directly and receives an access token.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <g class="c-c1" data-tip="The MCP client inside the host (for example Claude Code). It is the OAuth client."><rect x="20" y="14" width="140" height="36" rx="8" stroke-width=".8"/><text class="tm" x="90" y="37" text-anchor="middle">MCP client</text></g>
+    <g class="c-gray" data-tip="The user's browser. The first two messages travel through it. That path is the 'front channel'."><rect x="270" y="14" width="140" height="36" rx="8" stroke-width=".8"/><text class="tm" x="340" y="37" text-anchor="middle">Browser</text></g>
+    <g class="c-c4" data-tip="The authorization server found in lesson 5 (auth.example.com). It signs the user in and issues tokens."><rect x="520" y="14" width="140" height="36" rx="8" stroke-width=".8"/><text class="tm" x="590" y="37" text-anchor="middle">Authorization server</text></g>
+    <path class="lifeline" d="M90 52V238M340 52V238M590 52V238"/>
+    <path class="arr" d="M92 86 L586 86" marker-end="url(#ah0)"/>
+    <text class="ts" x="340" y="78" text-anchor="middle">① GET /authorize · client_id, redirect_uri, state, code_challenge, scope, resource</text>
+    <path class="arr" d="M588 132 L94 132" marker-end="url(#ah0)"/>
+    <text class="ts" x="340" y="124" text-anchor="middle">② redirect back to the client · code, state, iss</text>
+    <path class="arr" d="M92 178 C200 168, 480 168, 586 178" marker-end="url(#ah0)"/>
+    <text class="ts" x="340" y="162" text-anchor="middle">③ POST /token (direct, no browser) · code, code_verifier, client_id, resource</text>
+    <path class="arr" d="M588 216 L94 216" marker-end="url(#ah0)"/>
+    <g class="c-c4" data-tip="The access token: a short-lived credential bound to the Issues server."><rect x="250" y="201" width="180" height="28" rx="6" stroke-width=".8"/><text class="tokchip" x="340" y="219" text-anchor="middle">④ access_token</text></g>
+  </svg>
+  <figcaption><b>Two trips through the browser, one direct call.</b> Follow the numbers. The secret <code translate="no">code_verifier</code> only appears in step ③, never in the browser. Messages that travel through the browser are the <b>front channel</b>. The direct server-to-server call is the <b>back channel</b>.</figcaption>
+</figure>
+<p class="answer">The client asks for a code through the browser, then trades that code for a token in a direct call. Each parameter proves one thing: who the client is, that the code is theirs, and which server the token is for.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>A ticket you can only redeem with a secret</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>The client gets a one-time code through the user's browser, then swaps it for an access token by proving it holds a secret that only it knows.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>A coat check. When you hand in your coat, you leave a sealed fingerprint of a secret phrase. You get a ticket. Anyone can steal the ticket, but to collect the coat you must say the phrase itself, and the attendant checks it against the fingerprint. You also only hand your ticket to the desk whose name is printed on it.</p><p class="breaks">Where the analogy breaks: the authorization server never recognises your face. It trusts only the math. Also, a coat works anywhere, but an access token is stamped with the one server it is for (the <code translate="no">resource</code>).</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>This is the OAuth 2.1 <span class="term" data-tip="An authorization code is a one-time, short-lived value the authorization server sends back through the browser. The client exchanges it for tokens.">authorization code</span> flow with <span class="term" data-tip="PKCE (Proof Key for Code Exchange, RFC 7636). The client makes a random code_verifier and sends only its hash (code_challenge) first. It reveals the verifier when it redeems the code.">PKCE</span>. The client first needs a <span class="term" data-tip="client_id: the name the authorization server knows the client by. With a Client ID Metadata Document it is an HTTPS URL.">client_id</span>. In MCP the preferred way to get one is a <span class="term" data-tip="Client ID Metadata Document (CIMD): a JSON file the client hosts at an HTTPS URL. That URL is its client_id. The authorization server fetches and checks it.">Client ID Metadata Document</span>. It sends a <span class="term" data-tip="code_challenge = BASE64URL(SHA256(code_verifier)). Sent in the authorization request.">code_challenge</span> in the browser leg and the matching <span class="term" data-tip="code_verifier: a high-entropy (hard to guess) random string of 43 to 128 characters. The client keeps it secret until the token request.">code_verifier</span> in the direct leg. A <span class="term" data-tip="state: a random value the client sends and expects back unchanged. It ties the callback to this request.">state</span> value and the <span class="term" data-tip="iss (RFC 9207): the authorization server's issuer identifier, returned with the code so the client can check who issued it.">iss</span> parameter protect the callback. The <span class="term" data-tip="resource (RFC 8707): the canonical URI of the MCP server the token is for. MCP clients MUST send it in both requests.">resource</span> parameter names the MCP server, so the token can be bound to it.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>One login, from metadata to access token</h2>
+<p>Press <b>Play</b>. The animation stops after each step. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. The panel at the bottom shows the real messages, trimmed. The PKCE values are the published example from RFC 7636, so you can check them yourself.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 400" role="img" aria-label="Animated walkthrough: the MCP client checks metadata, identifies itself with a Client ID Metadata Document, sends an authorization request through the browser, validates the callback, and redeems the code for an access token."><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<h3>Every parameter, and why it exists</h3>
+<div class="ptwrap"><table class="ptable">
+  <thead><tr><th>Parameter</th><th>Why it is there</th></tr></thead>
+  <tbody>
+  <tr class="grp"><td colspan="2">① Authorization request (in the browser URL)</td></tr>
+  <tr><td>response_type=code</td><td>Asks for an authorization code. This is what makes it the authorization code flow.</td></tr>
+  <tr><td>client_id</td><td>Says which client is asking. With CIMD it is the HTTPS URL of the client's metadata document.</td></tr>
+  <tr><td>redirect_uri</td><td>Where to send the browser back. The authorization server must match it exactly against the registered list.</td></tr>
+  <tr><td>state</td><td>A random value that must come back unchanged. Clients SHOULD use it and drop callbacks that do not match.</td></tr>
+  <tr><td>code_challenge</td><td>The hash of the secret verifier. It is safe to send, because the challenge cannot be used without the verifier.</td></tr>
+  <tr><td>code_challenge_method=S256</td><td>Says how the hash was made. MCP clients MUST use S256 when technically capable.</td></tr>
+  <tr><td>scope</td><td>What access is asked for. Use the <code translate="no">scope</code> from the server's 401. If there is none, use the PRM's <code translate="no">scopes_supported</code>.</td></tr>
+  <tr><td>resource</td><td>The canonical URI of the MCP server. It MUST be sent, even if the authorization server ignores it.</td></tr>
+  <tr class="grp"><td colspan="2">② Callback (in the redirect URL)</td></tr>
+  <tr><td>code</td><td>The one-time code. It is bound to the client_id, the code challenge and the redirect URI. A lifetime of at most 10 minutes is recommended.</td></tr>
+  <tr><td>state</td><td>Echoed back. Compare with the stored value.</td></tr>
+  <tr><td>iss</td><td>Who issued the code. Compare with the issuer recorded before the redirect. If the server's metadata says <code translate="no">authorization_response_iss_parameter_supported: true</code> and <code translate="no">iss</code> is missing, reject the response. This check stops mix-up attacks (section 5).</td></tr>
+  <tr class="grp"><td colspan="2">③ Token request (direct POST, form-encoded)</td></tr>
+  <tr><td>grant_type=authorization_code</td><td>Says what is being exchanged.</td></tr>
+  <tr><td>code</td><td>The code from the callback. It can be redeemed only once.</td></tr>
+  <tr><td>code_verifier</td><td>The secret. The server hashes it and compares with the stored challenge.</td></tr>
+  <tr><td>client_id</td><td>Required when the client does not authenticate itself. The spec's CIMD example sets <code translate="no">token_endpoint_auth_method</code> to <code translate="no">"none"</code>.</td></tr>
+  <tr><td>resource</td><td>The same canonical URI again. It MUST be in the token request too.</td></tr>
+  <tr><td>redirect_uri</td><td>Dropped by OAuth 2.1, but servers that also speak OAuth 2.0 may still expect it.</td></tr>
+  <tr class="grp"><td colspan="2">④ Token response (JSON)</td></tr>
+  <tr><td>access_token, token_type</td><td>The token, and its type, <code translate="no">Bearer</code>, which means whoever holds it can use it.</td></tr>
+  <tr><td>expires_in</td><td>Lifetime in seconds (recommended).</td></tr>
+  <tr><td>refresh_token</td><td>Optional. Clients MUST NOT assume they get one.</td></tr>
+  <tr><td>scope</td><td>The scopes granted. Required if they differ from what was asked.</td></tr>
+  </tbody>
+</table></div>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Break PKCE, then fix the resource</h2>
+<p class="predict"><b>Predict first:</b> you change one character of the verifier. Will the challenge change by one character, or almost all of them? And if an attacker steals the code but not the verifier, what does the token endpoint answer? Decide, then try it.</p>
+<figure>
+  <svg class="fig" id="pkSvg" viewBox="0 0 680 270" role="img" aria-label="PKCE playground: the verifier is hashed into a challenge at the authorization request; at the token request the server recomputes the hash and compares."></svg>
+  <div class="vrow"><label for="vIn" style="font:500 14px var(--sans)">code_verifier the client created</label></div>
+  <input id="vIn" class="vin" spellcheck="false" autocomplete="off" aria-label="code verifier" data-tip="Edit it. Use 43 to 128 of these characters: A-Z a-z 0-9 - . _ ~">
+  <div class="controls">
+    <button id="vNew" data-tip="32 random bytes from crypto.getRandomValues, base64url-encoded: 43 characters, as RFC 7636 recommends.">New random verifier</button>
+    <button id="vRfc" data-tip="The example values printed in RFC 7636, Appendix B.">RFC 7636 example</button>
+    <label>At /token, who shows up?
+      <select id="who" aria-label="Who redeems the code">
+        <option value="real">The real client, same verifier</option>
+        <option value="tamper">The real client, one character changed</option>
+        <option value="thief">A thief with the stolen code only</option>
+        <option value="guess">A thief who guesses a verifier</option>
+      </select></label>
+  </div>
+  <div class="picks" id="pkOut" aria-live="polite"></div>
+  <figcaption><b>Watch the two challenge rows at the bottom.</b> The stored one was fixed at step ①. The recomputed one comes from whatever verifier arrives at step ③. Change one character in the verifier, and almost every character of the hash changes.</figcaption>
+</figure>
+
+<h3>Is this a valid <code translate="no">resource</code> value?</h3>
+<p>Type a URI or pick one. The checker applies the MCP spec's canonical URI rules and RFC 8707, then compares with the Issues server's own URI, <code translate="no">https://issues.example.com/mcp</code>.</p>
+<div class="presets" id="rsPre"></div>
+<input id="rsIn" class="vin" spellcheck="false" autocomplete="off" aria-label="resource value" value="https://issues.example.com/mcp">
+<div class="verdicts" id="rsOut" aria-live="polite"></div>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>PKCE does not protect you from the wrong token endpoint</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>"PKCE protects the code, so whoever I send it to, an attacker cannot use it."</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="4" y="40" width="70" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="39" y="64" text-anchor="middle">client</text><path d="M76 60 L170 60" stroke="var(--bad)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="122" y="52" text-anchor="middle">code + verifier</text><rect x="174" y="34" width="122" height="52" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="235" y="56" text-anchor="middle">attacker's</text><text class="tm" x="235" y="73" text-anchor="middle">token endpoint</text><text class="ts" x="150" y="108" text-anchor="middle">the attacker now holds both halves</text></svg></div>
+  <div class="side right"><h3>Better picture</h3><p>PKCE stops a thief who has only the code. If the client itself is fooled into sending both, the <code translate="no">iss</code> check is what catches it, because the client runs it before sending anything. OAuth's security guidance also names a second defence: a different redirect URI for each authorization server.</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="4" y="40" width="70" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="39" y="64" text-anchor="middle">client</text><path d="M76 60 L120 60" stroke="var(--good)" fill="none"/><text class="badt" x="132" y="65" text-anchor="middle">✗</text><text class="ts" x="98" y="52" text-anchor="middle">iss check</text><rect x="174" y="34" width="122" height="52" rx="8" fill="none" stroke="var(--border-strong)" stroke-dasharray="4 3"/><text class="ts" x="235" y="56" text-anchor="middle">attacker's</text><text class="ts" x="235" y="73" text-anchor="middle">token endpoint</text><text class="ts" x="150" y="108" text-anchor="middle">iss ≠ recorded issuer → reject, send nothing</text></svg></div>
+</div>
+<p>How the attack works: a client talks to many authorization servers. An attacker who controls one of them can trick the client into sending a code from the honest server to the attacker's token endpoint. The MCP spec says it plainly: "PKCE alone does not prevent this attack because the client transmits the <code translate="no">code_verifier</code> to the attacker's token endpoint." The fix is to record the expected issuer before the redirect and reject any response whose <code translate="no">iss</code> does not match it.</p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>CIMD is in, Dynamic Client Registration is on its way out</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026 · current spec revision: 2026-07-28</div>
+  <ul>
+    <li><b>Registration order.</b> Clients SHOULD try: pre-registered details, then Client ID Metadata Documents (if the server's metadata has <code translate="no">client_id_metadata_document_supported</code>), then Dynamic Client Registration (if it has <code translate="no">registration_endpoint</code>), then ask the user. <a href="#src3">[3]</a></li>
+    <li><b>Dynamic Client Registration is deprecated</b> as of 2026-07-28. It stays in the spec for at least twelve months. Clients that still use it MUST send <code translate="no">application_type</code> (<code translate="no">"native"</code> for desktop and localhost apps, <code translate="no">"web"</code> for remote web apps). <a href="#src3">[3]</a></li>
+    <li><b>Credentials are keyed by issuer.</b> Pre-registered or DCR credentials belong to one authorization server and MUST NOT be reused with another. CIMD client IDs are portable, because the server fetches them on demand. <a href="#src3">[3]</a></li>
+    <li><b>iss is new in MCP.</b> Authorization servers SHOULD include <code translate="no">iss</code> in the callback. Clients MUST compare a present <code translate="no">iss</code> with the recorded issuer by exact string comparison, and MUST reject a response without <code translate="no">iss</code> when the metadata advertises <code translate="no">authorization_response_iss_parameter_supported: true</code>. <a href="#src1">[1]</a></li>
+    <li><b>Drafts underneath.</b> MCP 2026-07-28 builds on the OAuth 2.1 draft (version 13) and pins CIMD draft version 00. The IETF CIMD draft has newer versions. <a href="#src1">[1]</a> <a href="#src7">[7]</a></li>
+  </ul>
+</div>
+<div class="outlook">
+  <div class="asof">Outlook, not fact</div>
+  The MCP authorization spec itself says: "A future revision of this specification is expected to upgrade authorization server inclusion of <code translate="no">iss</code> from SHOULD to MUST." It encourages implementers to emit and check <code translate="no">iss</code> now. (MCP specification 2026-07-28, Authorization <a href="#src1">[1]</a>)
+</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In three sentences, explain to a teammate why the MCP client sends <code translate="no">resource</code> twice, why the <code translate="no">code_verifier</code> is sent only to the token endpoint, and what the client checks before it sends the code anywhere. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="The client sends resource because…"></textarea>
+<div class="task"><b>Practice (5 min):</b> In your Next.js project, create <code translate="no">scripts/pkce.mjs</code> that makes a verifier with <code translate="no">crypto.randomBytes(32).toString("base64url")</code> and a challenge with <code translate="no">crypto.createHash("sha256").update(verifier).digest("base64url")</code>. Run it with <code translate="no">node scripts/pkce.mjs</code>. Then hard-code the RFC 7636 verifier <code translate="no">dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk</code> and confirm you get <code translate="no">E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM</code>.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>The browser carries the authorization request and the callback. The token request is a direct POST. The secret <code translate="no">code_verifier</code> travels only in that direct call.</li>
+  <li>PKCE: send <code translate="no">BASE64URL(SHA256(verifier))</code> first, the verifier later. A stolen code alone is useless. Check <code translate="no">code_challenge_methods_supported</code> first. If it is missing, refuse to go on.</li>
+  <li>Before redeeming a code, check <code translate="no">state</code> and check <code translate="no">iss</code> against the issuer you recorded. PKCE alone does not stop mix-up attacks.</li>
+  <li><code translate="no">resource</code> goes in both requests and is the MCP server's canonical URI, so the token can be bound to that one server.</li>
+  <li>Prefer a Client ID Metadata Document: your <code translate="no">client_id</code> is an HTTPS URL to your own JSON. Dynamic Client Registration is deprecated.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Authorization code</dt><dd>A one-time, short-lived value returned through the browser and exchanged for tokens.</dd>
+  <dt>PKCE</dt><dd>Proof Key for Code Exchange (RFC 7636). The client keeps a verifier secret and sends its hash first.</dd>
+  <dt>code_verifier</dt><dd>The random secret, 43 to 128 characters, revealed only at the token endpoint.</dd>
+  <dt>code_challenge</dt><dd><code translate="no">BASE64URL(SHA256(code_verifier))</code> with method S256.</dd>
+  <dt>state</dt><dd>A random value sent out and expected back unchanged in the callback.</dd>
+  <dt>iss</dt><dd>The issuer identifier returned with the code (RFC 9207), checked against the recorded issuer.</dd>
+  <dt>resource</dt><dd>The MCP server's canonical URI, sent so the token is bound to it (RFC 8707).</dd>
+  <dt>CIMD</dt><dd>Client ID Metadata Document: the client's metadata as JSON at an HTTPS URL that is also its client_id.</dd>
+  <dt>Front / back channel</dt><dd>Messages through the browser (front) versus direct server calls (back).</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://modelcontextprotocol.io/specification/latest/basic/authorization" target="_blank" rel="noopener">MCP specification: Authorization</a>. Read "Authorization Response Validation" and "Resource Parameter Implementation". You now know every word in them.</p>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Why is the redirect_uri dropped from the token request in OAuth 2.1?", "Walk me through a mix-up attack slowly", or "Quiz me on PKCE tomorrow".</div>
+<div class="navrow"><a href="0005-discovery-dance.html">Lesson 5: The discovery dance</a><a href="0007-auth-in-nextjs.html">Lesson 7: Handling auth in Next.js</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b> (all opened 13 December 2026)</p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<script src="../course.js"></script>
+
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. The walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+// positions (dot anchors)
+const CL = [120, 53], BR = [340, 53], AS = [580, 53], IS = [580, 242], DOC = [110, 260];
+const TIP_MSG = 'A real message, trimmed to fit. Values are examples. The PKCE pair is the RFC 7636 Appendix B example.';
+function msg(S, u, lines, tip = TIP_MSG) { for (let i = 0; i < 5; i++) add(S, u, 'm' + i, text(24, 304 + i * 19, lines[i] || '', 'mono-t', tip, 'start')); }
+const note = (S, u, i, s, tip) => add(S, u, 'n' + i, text(22, 126 + i * 18, s, 'mono-t', tip, 'start'));
+
+chapter('1 · Before the browser opens');
+step(6, 'Three parties. The MCP client wants a token. The authorization server at auth.example.com issues it. The Issues server is the MCP server the token will be for.', (S, u) => {
+  add(S, seg(u, 0, .4), 'cl', box(20, 30, 200, 46, 'c1', 'MCP client', 'The MCP client inside the host. In OAuth terms it is the client.'));
+  add(S, seg(u, .3, .7), 'as', box(500, 30, 160, 46, 'c4', 'Authorization server', 'Found in lesson 5 through the Issues server\'s Protected Resource Metadata.'));
+  add(S, seg(u, .3, .7), 'asL', text(580, 90, 'auth.example.com', 'ts'));
+  add(S, seg(u, .6, 1), 'is', box(500, 222, 160, 40, 'c2', 'Issues server', 'The MCP server. Its canonical URI is https://issues.example.com/mcp.'));
+  add(S, seg(u, .6, 1), 'isL', text(580, 212, 'issues.example.com/mcp', 'ts'));
+});
+step(7, 'First the client reads the authorization server\'s metadata from lesson 5. It checks for code_challenge_methods_supported. If that field is missing, the spec says the client MUST refuse to go on. Here it lists S256.', (S, u) => {
+  add(S, seg(u, 0, .3), 'panel', box(10, 288, 660, 106, 'frame', null, 'The message panel: real messages, trimmed.'));
+  msg(S, seg(u, .1, .5), ['GET https://auth.example.com/.well-known/oauth-authorization-server  →',
+    '{"issuer":"https://auth.example.com",',
+    ' "authorization_endpoint":"https://auth.example.com/authorize",',
+    ' "token_endpoint":"https://auth.example.com/token",',
+    ' "code_challenge_methods_supported":["S256"], …}'], 'Authorization server metadata (RFC 8414), trimmed. The field names are real. The URLs are examples.');
+  hl(S, seg(u, .4, 1), 'as');
+});
+step(8, 'Next: who is the client? The metadata also says client_id_metadata_document_supported: true. So the client uses a Client ID Metadata Document. Its client_id is an HTTPS URL that points to a JSON file the client hosts.', (S, u) => {
+  add(S, seg(u, 0, .4), 'doc', box(20, 240, 180, 40, 'c1', 'client-metadata.json', 'The client\'s metadata document, hosted on the client vendor\'s own website.'));
+  add(S, seg(u, 0, .4), 'docL', text(110, 230, 'app.example.com/oauth/', 'ts'));
+  msg(S, seg(u, .2, .6), ['{"client_id":"https://app.example.com/oauth/client-metadata.json",',
+    ' "client_name":"Example MCP Client",',
+    ' "redirect_uris":["http://127.0.0.1:3000/callback"],',
+    ' "grant_types":["authorization_code"], "response_types":["code"],',
+    ' "token_endpoint_auth_method":"none"}'], 'Adapted from the example document in the MCP spec (Client Registration). The client_id inside MUST equal the document\'s own URL.');
+  hl(S, seg(u, .3, 1), 'doc');
+});
+
+chapter('2 · Through the browser');
+step(8, 'The client makes a PKCE pair. The code_verifier is a random secret it keeps. The code_challenge is BASE64URL(SHA256(verifier)). The challenge is safe to send, because it cannot be used without the verifier.', (S, u) => {
+  add(S, seg(u, 0, .3), 'mem', box(12, 92, 252, 94, 'frame', null, 'What the client keeps in memory for this one login.'));
+  add(S, seg(u, 0, .3), 'memL', text(22, 108, 'kept by the client for this login', 'ts', null, 'start'));
+  note(S, seg(u, .2, .5), 0, 'verifier dBjftJeZ4CVP-mB92…', 'The secret code_verifier. It leaves the client only in the token request.');
+  msg(S, seg(u, .3, .7), ['code_verifier  = dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk     (kept secret)',
+    'code_challenge = BASE64URL(SHA256(code_verifier))',
+    '               = E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM     (sent at step ①)',
+    '', '(the RFC 7636 Appendix B example pair)'], 'The exact example from RFC 7636 Appendix B. Check it in the Try it section below.');
+  hl(S, seg(u, .2, 1), 'mem');
+});
+step(7, 'It records two more values: a random state, which ties the callback to this request, and the issuer it expects, taken from the validated metadata. Both are checked when the browser comes back.', (S, u) => {
+  note(S, seg(u, 0, .4), 1, 'state    af0ifjsldkj', 'A random value. It must come back unchanged.');
+  note(S, seg(u, .3, .7), 2, 'issuer   https://auth.example.com', 'The issuer recorded before the redirect, from the metadata document whose issuer was validated in lesson 5.');
+  hl(S, u, 'mem');
+});
+step(9, 'The client opens the browser at the authorization endpoint. Every parameter travels in the URL. Note resource: it names the Issues server, so the token can be bound to it.', (S, u) => {
+  add(S, seg(u, 0, .3), 'br', box(262, 30, 156, 46, 'gray', 'Browser', 'The user\'s browser. Everything in it is visible to the user and their extensions: the front channel.'));
+  add(S, seg(u, .1, .4), 'a1', arrow(222, 53, 260, 53, [236, 53], [246, 53], 'The client opens the authorization URL in the browser.'));
+  add(S, seg(u, .2, .5), 'a2', arrow(420, 53, 498, 53, [450, 53], [470, 53], 'Front channel: the browser carries the request to the authorization server.'));
+  add(S, seg(u, .2, .5), 'fcL', text(459, 20, 'front channel', 'ts'));
+  fly(S, seg(u, .3, .55), 'd1', CL, BR); fly(S, seg(u, .55, .8), 'd2', BR, AS);
+  msg(S, seg(u, .2, .6), ['GET https://auth.example.com/authorize?response_type=code',
+    '  &client_id=https%3A%2F%2Fapp.example.com%2Foauth%2Fclient-metadata.json',
+    '  &redirect_uri=http%3A%2F%2F127.0.0.1%3A3000%2Fcallback&state=af0ifjsldkj',
+    '  &code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&scope=issues%3Aread',
+    '  &code_challenge_method=S256&resource=https%3A%2F%2Fissues.example.com%2Fmcp'], 'The authorization request (OAuth 2.1 §4.1.1 plus resource from RFC 8707). Line breaks added for reading.');
+});
+step(8, 'The authorization server sees a client_id that is a URL. It fetches that document and checks two things. The client_id inside must equal the URL exactly, and the redirect_uri must be in the document\'s list.', (S, u) => {
+  add(S, seg(u, 0, .3), 'a3', arrow(500, 66, 202, 255, [430, 150], [300, 250], 'The authorization server fetches the client\'s metadata document.'));
+  fly(S, seg(u, .1, .45), 'd3', AS, DOC); fly(S, seg(u, .5, .85), 'd4', DOC, AS);
+  msg(S, seg(u, .1, .5), ['auth server → GET https://app.example.com/oauth/client-metadata.json',
+    '  ✓ document client_id equals that URL exactly',
+    '  ✓ redirect_uri http://127.0.0.1:3000/callback is in redirect_uris',
+    '  ✓ valid JSON with client_id, client_name, redirect_uris', ''], 'What the MCP spec says the authorization server MUST validate for a Client ID Metadata Document.');
+  hl(S, seg(u, .4, 1), 'doc', 'as');
+});
+step(6, 'The user signs in at the authorization server. The consent screen shows the client\'s name from the document. The user approves.', (S, u) => {
+  add(S, seg(u, 0, .35), 'ok', box(510, 112, 150, 40, 'gray', 'Allow access?', 'The consent screen. It shows client_name from the metadata document.'));
+  add(S, seg(u, 0, .35), 'okL', text(585, 166, 'Example MCP Client', 'ts'));
+  mv(S, seg(u, .55, .7), 'ok', { l1: 'Approved ✓' });
+  msg(S, seg(u, 0, .3), ['', '(sign-in and consent happen on the authorization server\'s own pages;', ' the MCP client never sees the user\'s password)', '', '']);
+  hl(S, seg(u, .3, 1), 'ok');
+});
+step(8, 'The authorization server redirects the browser to the client\'s redirect_uri. The URL carries the authorization code, the same state, and iss, which names who issued this code.', (S, u) => {
+  fly(S, seg(u, 0, .35), 'd5', AS, BR); fly(S, seg(u, .35, .7), 'd6', BR, CL);
+  add(S, seg(u, .6, 1), 'got', text(24, 18, 'received: code SplxlOBeZQQYbYS6WxSbIA', 'mono-t', 'The authorization code. Short-lived and single-use.', 'start'));
+  msg(S, seg(u, .1, .5), ['HTTP/1.1 302 Found',
+    'Location: http://127.0.0.1:3000/callback?code=SplxlOBeZQQYbYS6WxSbIA',
+    '  &state=af0ifjsldkj&iss=https%3A%2F%2Fauth.example.com', '', ''], 'The authorization response with iss (RFC 9207 §2). Values are examples.');
+});
+step(8, 'Before using the code, the client checks the callback. state must match the stored value. iss must equal the recorded issuer by exact string comparison. On a mismatch it stops and sends the code nowhere.', (S, u) => {
+  hl(S, u, 'mem');
+  msg(S, seg(u, 0, .4), ['state  af0ifjsldkj              == stored state            ✓',
+    'iss    https://auth.example.com == recorded issuer         ✓',
+    'no iss + metadata says authorization_response_iss_parameter_supported → reject',
+    '→ now safe to send the code to https://auth.example.com/token',
+    '  (mismatch → reject the response, do not proceed)'], 'MCP spec, Authorization Response Validation, applying RFC 9207 §2.4.');
+});
+
+chapter('3 · The direct call');
+step(9, 'Now the client calls the token endpoint directly, without the browser. It sends the code and, for the first time, the code_verifier. The resource parameter appears again.', (S, u) => {
+  del(S, seg(u, 0, .2), 'ok'); del(S, seg(u, 0, .2), 'okL'); del(S, seg(u, 0, .2), 'a3');
+  add(S, seg(u, .1, .4), 'a4', arrow(222, 44, 560, 80, [400, 170], [470, 190], 'Back channel: a direct HTTPS POST from the client to the token endpoint.'));
+  add(S, seg(u, .1, .4), 'bcL', text(395, 196, 'POST /token · back channel', 'ts'));
+  fly(S, seg(u, .35, .75), 'd7', CL, AS);
+  msg(S, seg(u, .2, .6), ['POST https://auth.example.com/token',
+    'Content-Type: application/x-www-form-urlencoded',
+    'grant_type=authorization_code&code=SplxlOBeZQQYbYS6WxSbIA',
+    '&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk',
+    '&client_id=…&resource=https%3A%2F%2Fissues.example.com%2Fmcp'], 'The token request (OAuth 2.1 §4.1.3 plus resource). client_id is trimmed. Clients may also send redirect_uri for OAuth 2.0 servers.');
+  hl(S, seg(u, .3, 1), 'mem');
+});
+step(8, 'The authorization server hashes the verifier and compares the result with the challenge it stored at step ①. They match. Only the party that started the flow knows the verifier, so only it can redeem this code.', (S, u) => {
+  hl(S, seg(u, 0, 1), 'as');
+  msg(S, seg(u, 0, .4), ['auth server: BASE64URL(SHA256("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"))',
+    '           = E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+    '  stored  = E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM     ✓ match',
+    '', '  no match → error "invalid_grant" (RFC 7636 §4.6)'], 'The server-side PKCE check. RFC 7636 §4.6.');
+});
+step(8, 'It answers with the access token. expires_in says how long it lives. A refresh_token is optional. The token is meant for the resource the client named: the Issues server.', (S, u) => {
+  fly(S, seg(u, 0, .4), 'd8', AS, CL);
+  add(S, seg(u, .35, .7), 'tok', chip(20, 194, 200, 'access_token', 'c4', 'The access token. Bearer: whoever holds it can use it, so it is kept secret and short-lived.'));
+  msg(S, seg(u, .1, .5), ['HTTP/1.1 200 OK    Content-Type: application/json    Cache-Control: no-store',
+    '{"access_token":"eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCJ9…",',
+    ' "token_type":"Bearer", "expires_in":3600,',
+    ' "refresh_token":"tGzv3JOkF0XG5Qx2TlKWIA", "scope":"issues:read"}', ''], 'The token response (OAuth 2.1 §3.2.3). The token is trimmed. Whether it is a JWT depends on the authorization server.');
+  hl(S, seg(u, .5, 1), 'tok');
+});
+step(8, 'Done. From now on the client sends the token in the Authorization header on every request to the Issues server. Lesson 7 shows what the server checks before it trusts it.', (S, u) => {
+  del(S, seg(u, 0, .2), 'a4'); del(S, seg(u, 0, .2), 'bcL');
+  add(S, seg(u, .1, .4), 'a5', arrow(222, 208, 498, 242, [330, 208], [420, 242], 'Every MCP request now carries Authorization: Bearer <token>.'));
+  fly(S, seg(u, .3, .7), 'd9', [220, 208], IS);
+  msg(S, seg(u, .1, .5), ['POST /mcp HTTP/1.1    Host: issues.example.com',
+    'Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCJ9…',
+    'MCP-Protocol-Version: 2026-07-28    Mcp-Method: tools/call    Mcp-Name: create_issue',
+    '', '(the token never goes in the URL query string)'], 'Token use per the MCP spec: Authorization header on every HTTP request, never in the query string.');
+  hl(S, seg(u, .5, 1), 'is', 'tok');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. The explorer: PKCE playground + resource checker ================= */
+(() => {
+  // SHA-256: Web Crypto when available (secure contexts), else a small pure-JS fallback.
+  const sha256js = bytes => {
+    const P = [], K = [], H = [];
+    for (let n = 2; P.length < 64; n++) if (P.every(p => n % p)) P.push(n);
+    const frac = x => ((x - Math.floor(x)) * 4294967296) >>> 0;
+    P.forEach((p, i) => { K[i] = frac(Math.cbrt(p)); if (i < 8) H[i] = frac(Math.sqrt(p)); });
+    const l = bytes.length, m = new Uint8Array(((l + 9 + 63) >> 6) << 6);
+    m.set(bytes); m[l] = 0x80; const dv = new DataView(m.buffer);
+    dv.setUint32(m.length - 4, l * 8); dv.setUint32(m.length - 8, Math.floor(l / 536870912));
+    const r = (x, n) => (x >>> n) | (x << (32 - n)), W = new Uint32Array(64);
+    for (let o = 0; o < m.length; o += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const a = W[i - 15], b = W[i - 2];
+        W[i] = (W[i - 16] + (r(a, 7) ^ r(a, 18) ^ (a >>> 3)) + W[i - 7] + (r(b, 17) ^ r(b, 19) ^ (b >>> 10))) >>> 0; }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0;
+        const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0; }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0; }
+    const out = new Uint8Array(32), ov = new DataView(out.buffer); H.forEach((x, i) => ov.setUint32(i * 4, x)); return out; };
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const S256 = async v => { const bytes = new TextEncoder().encode(v);
+    const h = (window.crypto && crypto.subtle) ? new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)) : sha256js(bytes);
+    return b64url(h); };
+  const randomVerifier = () => { const b = new Uint8Array(32); crypto.getRandomValues(b); return b64url(b); };
+  const RFC_V = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+  const validV = v => /^[A-Za-z0-9\-._~]{43,128}$/.test(v);
+  const short = (s, n = 64) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+
+  const svg = $('#pkSvg'), vIn = $('#vIn'), who = $('#who'), out = $('#pkOut');
+  vIn.value = RFC_V;
+  let guess = randomVerifier(), job = 0;
+  const T = (x, y, s, c, a = 'start', tip) => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${esc(s)}</text>`;
+  const row = (y, cls, label, value, tip) => `<g class="${cls}" data-tip="${esc(tip)}"><rect x="20" y="${y}" width="640" height="30" rx="6" stroke-width=".8"/>` +
+    `<text class="tm" x="30" y="${y + 19}" font-size="12">${esc(label)}</text><text class="tm" x="196" y="${y + 19}" font-family="var(--mono)" font-size="12">${value}</text></g>`;
+  async function render() {
+    const my = ++job, v = vIn.value.trim(), mode = who.value;
+    const stored = await S256(v);
+    let sent = v;
+    if (mode === 'tamper') { const i = Math.min(20, Math.max(0, v.length - 1)); sent = v.slice(0, i) + (v[i] === 'A' ? 'B' : 'A') + v.slice(i + 1); }
+    if (mode === 'thief') sent = null;
+    if (mode === 'guess') sent = guess;
+    const re = sent == null ? null : await S256(sent);
+    if (my !== job) return;   // a newer render started
+    let diff = 0, reHtml = '—';
+    if (re != null) reHtml = [...re].map((ch, i) => { const d = ch !== stored[i]; if (d) diff++; return d ? `<tspan fill="var(--bad)" font-weight="600">${esc(ch)}</tspan>` : esc(ch); }).join('');
+    const ok = re != null && re === stored;
+    let g = `<defs><marker id="ahp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>`;
+    g += T(20, 18, '① Authorization request: the client hashes its secret and sends only the hash', 'ts');
+    g += row(26, 'c-c1', 'verifier (client keeps)', esc(short(v, 60)), 'The code_verifier. It stays inside the client until step ③.');
+    g += `<path class="arr" d="M340 58 L340 78" marker-end="url(#ahp)"/>` + T(352, 72, 'BASE64URL(SHA256(verifier))', 'ts');
+    g += row(80, 'c-c4', 'stored challenge (auth server)', esc(stored), 'The code_challenge the authorization server stored with the code at step ①.');
+    if (!validV(v)) g += T(20, 128, '⚠ Not a valid verifier: RFC 7636 needs 43–128 characters from A-Z a-z 0-9 - . _ ~', 'badt');
+    g += T(20, 148, '③ Token request: ' + who.options[who.selectedIndex].text.toLowerCase(), 'ts');
+    const sentCls = mode === 'real' ? 'c-c1' : mode === 'tamper' ? 'c-c1' : 'c-gray';
+    g += row(156, sentCls, 'code_verifier sent', sent == null ? '(missing)' : esc(short(sent, 60)), 'The code_verifier that arrives with the code at the token endpoint.');
+    g += `<path class="arr" d="M340 188 L340 206" marker-end="url(#ahp)"/>` + T(352, 201, 'the AS hashes it again', 'ts');
+    g += `<g class="c-c4" data-tip="The authorization server recomputes the challenge from the verifier it received. Red characters differ from the stored challenge."><rect x="20" y="208" width="640" height="30" rx="6" stroke-width=".8"/><text class="tm" x="30" y="227" font-size="12">recomputed challenge</text><text class="tm" x="196" y="227" font-family="var(--mono)" font-size="12">${reHtml}</text></g>`;
+    g += !validV(v) ? T(20, 260, '✗ A compliant authorization server rejects this verifier (RFC 7636: 43–128 allowed characters)', 'badt')
+      : ok ? T(20, 260, '✓ Match → the authorization server issues the access token', 'okt')
+      : sent == null ? T(20, 260, '✗ Rejected: a code_challenge was sent, so the code_verifier must be present', 'badt')
+      : T(20, 260, `✗ No match (${diff} of ${stored.length} characters differ) → error "invalid_grant"`, 'badt');
+    svg.innerHTML = g;
+    out.textContent = `verifier: ${v.length} characters${validV(v) ? '' : ' (invalid)'} · ` +
+      (mode === 'real' ? 'same verifier → same hash, every time.' :
+       mode === 'tamper' ? `1 character changed in the verifier → ${diff} of ${stored.length} characters changed in the hash.` :
+       mode === 'thief' ? 'the thief has the code, but the code alone is useless.' :
+       'a 43-character verifier from 32 random bytes carries 256 bits of entropy (RFC 7636 §7.1): guessing is hopeless.');
+  }
+  vIn.addEventListener('input', render);
+  who.onchange = () => { if (who.value === 'guess') guess = randomVerifier(); render(); };
+  $('#vNew').onclick = () => { vIn.value = randomVerifier(); render(); };
+  $('#vRfc').onclick = () => { vIn.value = RFC_V; render(); };
+  render();
+
+  // ---- resource checker ----
+  const OURS = 'https://issues.example.com/mcp';
+  const PRE = [OURS, 'https://mcp.example.com/mcp', 'https://mcp.example.com', 'https://mcp.example.com:8443', 'https://mcp.example.com/server/mcp',
+    'mcp.example.com', 'https://mcp.example.com#fragment', 'https://issues.example.com/mcp/', 'HTTPS://Issues.Example.com/mcp', 'https://issues.example.com/mcp?tenant=a'];
+  const rsIn = $('#rsIn'), rsOut = $('#rsOut');
+  $('#rsPre').innerHTML = PRE.map(p => `<button data-v="${esc(p)}">${esc(p)}</button>`).join('');
+  $('#rsPre').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { rsIn.value = b.dataset.v; check(); } };
+  function check() {
+    const v = rsIn.value.trim(), V = [];
+    let u = null; try { if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(v)) u = new URL(v); } catch { u = null; }
+    if (!u) V.push(['no', 'Not an absolute URI: the scheme is missing. RFC 8707: the value MUST be an absolute URI.']);
+    else {
+      if (v.includes('#')) V.push(['no', 'Contains a fragment (#…). RFC 8707: it MUST NOT include a fragment.']);
+      if (u.search) V.push(['warn', 'Has a query (?…). RFC 8707: it SHOULD NOT, though some cases need one.']);
+      if (/\/$/.test(v)) V.push(['warn', 'Trailing slash: valid, but the MCP spec says use the form without it unless the slash matters.']);
+      const sh = v.split('/').slice(0, 3).join('/');
+      if (sh !== sh.toLowerCase()) V.push(['warn', 'Uppercase in scheme or host: servers SHOULD accept it, but the canonical form is lowercase.']);
+      if (u.protocol !== 'https:') V.push(['warn', 'Not https: every valid example in the MCP spec uses https.']);
+      if (!V.some(x => x[0] === 'no')) V.unshift(['ok', 'Valid as a resource value. Sent as: &resource=' + encodeURIComponent(v)]);
+    }
+    const norm = x => x.replace(/^([a-z][a-z0-9+.-]*:\/\/[^/?#]*)/i, m => m.toLowerCase());
+    if (v !== OURS && norm(v) === OURS) V.push(['warn', 'Equal to ' + OURS + ' after lower-casing scheme and host (the spec says servers SHOULD accept this). But an exact-string aud check would fail, so send lowercase.']);
+    else if (v === OURS) V.push(['ok', 'Exactly the Issues server\'s canonical URI. A token bound to it passes the server\'s audience check.']);
+    else V.push(['no', 'Not the Issues server\'s canonical URI. A token bound to this value would fail an exact audience check at ' + OURS + '.']);
+    rsOut.innerHTML = V.map(([k, t]) => `<div class="${k}">${k === 'ok' ? '✓' : k === 'no' ? '✗' : '!'} ${esc(t)}</div>`).join('');
+  }
+  rsIn.addEventListener('input', check);
+  check();
+})();
+
+/* ================= 6. Quiz ================= */
+const QUIZ = [
+  { q: 'An attacker copies the authorization code from the callback URL. Why can they not redeem it?', a: ['The code is encrypted with the user\'s password', 'They lack the code_verifier the server will hash', 'Codes only work from the original IP address'], c: 1,
+    why: ['Codes are not encrypted with passwords. The client never sees the password.', 'Right. The token endpoint hashes the code_verifier and compares it with the stored code_challenge.', 'OAuth does not bind codes to an IP address. PKCE does the binding.'] },
+  { q: 'The authorization server metadata has no code_challenge_methods_supported field. What should the MCP client do?', a: ['Refuse to continue with this server', 'Fall back to the plain challenge method', 'Skip PKCE and send the code without it'], c: 0,
+    why: ['Right. The MCP spec says the client MUST refuse to proceed, because it cannot confirm PKCE support.', 'RFC 7636 says clients MUST NOT downgrade to plain after trying S256, and MCP clients MUST use S256 when able.', 'PKCE is mandatory for MCP clients. Without it, a stolen code could be redeemed.'] },
+  { q: 'Why does the client send resource in both the authorization and the token request?', a: ['So the browser knows which tab to reopen', 'So the server can skip validating the audience', 'So the token is bound to that one MCP server'], c: 2,
+    why: ['The browser does not use resource. It is for the authorization server.', 'The opposite: the MCP server MUST still validate that the token was issued for it.', 'Right. resource is the MCP server\'s canonical URI, so the authorization server can restrict the token\'s audience to it.'] },
+  { q: 'The callback says iss=https://auth.other.example, but the client recorded https://auth.example.com. What now?', a: ['Send it anyway, since PKCE will protect it', 'Reject the response and send the code nowhere', 'Retry the token request at both endpoints'], c: 1,
+    why: ['This is the mix-up attack. The spec says PKCE alone does not prevent it, because the verifier goes to the attacker too.', 'Right. A present iss that differs from the recorded issuer means the response MUST be rejected.', 'Sending the code to more endpoints is what the attacker wants.'] },
+  { q: 'An authorization request has client_id=https://app.example.com/oauth/client-metadata.json. What does the authorization server do with it?', a: ['Looks it up in its DCR registration table', 'Fetches it and checks client_id and redirect_uris', 'Treats it as a display name only'], c: 1,
+    why: ['A URL-shaped client_id signals a Client ID Metadata Document, not a DCR registration.', 'Right. It fetches the JSON, checks that client_id equals the URL exactly, and checks the redirect_uri against redirect_uris.', 'The display name is client_name inside the document. The URL is the identity.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. Sources (only pages opened) and simplifications ================= */
+const SOURCES = [
+  ['MCP specification 2026-07-28, "Authorization": flow steps, Authorization Response Validation (iss), Resource Parameter and canonical URIs, scope selection, token handling', 'https://modelcontextprotocol.io/specification/latest/basic/authorization'],
+  ['MCP specification 2026-07-28, "Authorization Security Considerations": PKCE (S256, code_challenge_methods_supported), mix-up, open redirection, state', 'https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations'],
+  ['MCP specification 2026-07-28, "Client Registration": CIMD requirements and example document, pre-registration, DCR deprecation and application_type, issuer binding', 'https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration'],
+  ['MCP "Security Best Practices": mix-up attacks ("PKCE alone does not prevent this attack")', 'https://modelcontextprotocol.io/specification/latest/basic/security_best_practices'],
+  ['RFC 7636, Proof Key for Code Exchange (September 2015): verifier rules, S256, §4.6 invalid_grant, §7 security, Appendix B example', 'https://www.rfc-editor.org/rfc/rfc7636.html'],
+  ['RFC 9207, OAuth 2.0 Authorization Server Issuer Identification (March 2022): iss in the authorization response', 'https://www.rfc-editor.org/rfc/rfc9207.html'],
+  ['draft-ietf-oauth-client-id-metadata-document-00 (8 October 2025): client_id URL rules, AS validation', 'https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00'],
+  ['draft-ietf-oauth-v2-1-13, The OAuth 2.1 Authorization Framework: §4.1.1–4.1.3 parameters, §3.2.3 token response, §10.2 redirect_uri in the token request', 'https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13'],
+  ['draft-ietf-oauth-v2-1-18 (11 December 2026), §10.2: same rule on redirect_uri in the token request as draft 13', 'https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-18'],
+  ['RFC 8707, Resource Indicators for OAuth 2.0 (February 2020): absolute URI, no fragment, query discouraged', 'https://www.rfc-editor.org/rfc/rfc8707.html'],
+];
+const SIMPLIFICATIONS = [
+  'The code, state, refresh token and URLs are made-up examples. The PKCE pair is the real RFC 7636 Appendix B example.',
+  'Messages are trimmed: the access token is cut short, the metadata shows only five fields, and the CIMD document lists one redirect URI (the spec example lists two).',
+  'The walkthrough shows the authorization server fetching the CIMD document right after the request arrives. The spec\'s diagram has it fetch after the user authenticates. The checks are the same.',
+  'Sign-in and consent are one step here. How they look is up to the authorization server.',
+  'The token request does not show redirect_uri. OAuth 2.1 removes it from the token request, but servers that also support OAuth 2.0 may expect it (§10.2 in OAuth 2.1 draft 13, which MCP references, and unchanged in draft 18 of 11 December 2026).',
+  'Scope "issues:read" is a made-up scope for the example Issues server.',
+  'The resource checker covers the rules named in the MCP spec and RFC 8707 only. Real authorization servers may apply more.',
+  'The coat-check analogy is a teaching device, not a technical claim.',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+
+</script>
+</body>
+</html>

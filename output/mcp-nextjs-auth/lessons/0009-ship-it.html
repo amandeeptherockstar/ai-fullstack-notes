@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>Ship it, and where MCP stands now (MCP + Next.js course)</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* lesson-specific */
+:root{--c4-fill:#f6e1ea;--c4-stroke:#a83a68;--c4-text:#6e1f42}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--c4-fill:#3a1f2b;--c4-stroke:#e48ab0;--c4-text:#f6cfe0}}
+:root[data-theme=dark]{--c4-fill:#3a1f2b;--c4-stroke:#e48ab0;--c4-text:#f6cfe0}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.c-bad>rect{fill:var(--bad-soft);stroke:var(--bad)} .c-bad>.tm{fill:var(--bad)}
+.c-good>rect{fill:var(--good-soft);stroke:var(--good)} .c-good>.tm{fill:var(--good)}
+.bad-t{font-size:12.5px;font-weight:600;fill:var(--bad)} .good-t{font-size:12.5px;font-weight:600;fill:var(--good)}
+.arr-bad{stroke:var(--bad);stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+.pin>circle{fill:var(--bad)} .pin>text{font:600 11.5px var(--sans);fill:var(--surface)}
+.pin.ok>circle{fill:var(--good)}
+pre.code{font:400 13px/1.5 var(--mono);background:var(--sunk);border:1px solid var(--border);border-radius:12px;padding:12px 14px;overflow-x:auto;margin:10px 0;white-space:pre}
+pre.code code{background:none;padding:0;font-size:inherit}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;margin:10px 0 4px;font:400 14px var(--sans)}
+.checks label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer}
+.checks input{margin-top:4px;accent-color:var(--accent)}
+.fails{font:400 14px/1.5 var(--sans);margin:8px 0 0;padding-left:0;list-style:none}
+.fails li{margin:4px 0;display:flex;gap:8px}
+.fails .n{flex:none;width:20px;height:20px;border-radius:50%;background:var(--bad);color:var(--surface);font:600 12px/20px var(--sans);text-align:center}
+.tl-l{font:500 12px var(--sans);fill:var(--text)} .tl-s{font:400 11.5px var(--sans);fill:var(--text2)}
+svg text{white-space:pre}
+
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>Ship it, and where MCP stands now</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 9 of 9</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~17 min</span>
+  <span class="tag">Needs: lessons 7 and 8</span>
+  <span class="tag">MCP spec 2026-07-28 · mcp-handler 2.x</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> deploy your authenticated Next.js MCP server, connect it from Claude, Claude Code, Cursor and the MCP Inspector, run a production checklist, and say what is current and what is changing in MCP as of December 2026.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>It works on localhost. Why can't Claude connect?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 240" role="img" aria-label="Claude's MCP client runs in Anthropic's cloud. It reaches the deployed Issues server and its metadata over public HTTPS. It cannot reach localhost. The client URL, the PRM resource and the token audience are the same string.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <rect class="frame" x="6" y="8" width="200" height="140" rx="10" stroke-dasharray="5 4" data-tip="Claude (claude.ai and its apps) connects to custom connectors from Anthropic's cloud, not from your computer."/>
+    <text class="ts" x="18" y="28">Anthropic's cloud</text>
+    <g class="c-c1" data-tip="Claude's MCP client for your connector."><rect x="20" y="50" width="172" height="44" rx="8" stroke-width=".8"/><text class="tm" x="106" y="76" text-anchor="middle">Claude's MCP client</text></g>
+    <rect class="frame" x="380" y="8" width="294" height="140" rx="10" stroke-dasharray="5 4" data-tip="Your deployment, for example on Vercel, reachable at a public HTTPS URL."/>
+    <text class="ts" x="392" y="28">Deployed: https://issues.example.com</text>
+    <g class="c-c2" data-tip="Your MCP endpoint, protected by withMcpAuth (lesson 7)."><rect x="396" y="40" width="262" height="40" rx="8" stroke-width=".8"/><text class="tm" x="527" y="64" text-anchor="middle">/mcp · Issues server</text></g>
+    <g class="c-c2" data-tip="Protected Resource Metadata (PRM): tells clients the resource name and which authorization server to use."><rect x="396" y="94" width="262" height="40" rx="8" stroke-width=".8"/><text class="tm" x="527" y="118" text-anchor="middle">PRM · …/oauth-protected-resource/mcp</text></g>
+    <path class="arr" d="M194 66 L394 60" marker-end="url(#ah0)"/><text class="ts" x="292" y="52" text-anchor="middle">POST /mcp · HTTPS :443</text>
+    <path class="arr" d="M194 82 L394 112" marker-end="url(#ah0)"/><text class="ts" x="292" y="114" text-anchor="middle">GET metadata</text>
+    <path class="arr-bad" d="M106 96 L106 172"/><text class="bad-t" x="116" y="140">✗</text>
+    <g class="c-gray" data-tip="Your dev server. Only your own machine can reach it."><rect x="20" y="176" width="172" height="40" rx="8" stroke-width=".8" stroke-dasharray="4 3"/><text class="tm" x="106" y="200" text-anchor="middle">localhost:3000</text></g>
+    <text class="ts" x="200" y="194">not reachable from the cloud</text>
+    <text class="ts" x="527" y="176" text-anchor="middle">client URL = PRM resource = token audience</text>
+    <text class="mono-t" x="527" y="200" text-anchor="middle">https://issues.example.com/mcp</text>
+  </svg>
+  <figcaption><b>Shipping in one picture.</b> Claude connects from Anthropic's cloud, so it needs a public HTTPS URL. And one string must match in three places: the URL the client calls, the <code translate="no">resource</code> in your metadata, and the audience your token check expects.</figcaption>
+</figure>
+<p class="answer">To ship, you deploy to a public HTTPS URL and use that exact URL as your server's identity everywhere: in the client, in your metadata and in your token check. Then you run a short checklist to confirm the fixes from lessons 7 and 8 are really in place.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>One address, written the same way everywhere</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>A shipped MCP server is one public HTTPS address that clients can reach, that your metadata names, and that every token must be issued for.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>Think of moving a shop from your garage to a high street. Customers must be able to walk in from the street (a public URL). The sign above the door, the address on delivery labels and the address customers type into their maps must all be the same. And the notice board outside must be readable by anyone passing by (metadata with CORS).</p><p class="breaks">Where the analogy breaks: a courier delivers to "12 High St" even if the label says "12 High Street". Here the check is exact: RFC 9728 says the <code translate="no">resource</code> value MUST be identical to the URL the client used, or the client MUST NOT use the metadata.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>Your server's <span class="term" data-tip="The canonical URI identifies your MCP server, for example https://issues.example.com/mcp. Lowercase scheme and host, no fragment, preferably no trailing slash.">canonical URI</span> is its public URL, such as <code translate="no">https://issues.example.com/mcp</code>. Clients send it as <code translate="no">resource</code> when they get a token. Your <span class="term" data-tip="Protected Resource Metadata (RFC 9728): a JSON document at /.well-known/oauth-protected-resource naming the resource and its authorization servers.">PRM</span> returns it as <code translate="no">resource</code>. Your <code translate="no">verifyToken</code> checks it as the token's <code translate="no">aud</code>. Browser-based clients call you from another origin, so your PRM and <code translate="no">/mcp</code> both need <span class="term" data-tip="Cross-Origin Resource Sharing: response headers that let a web page from another origin read the response.">CORS</span> headers. Claude reaches your server through a <span class="term" data-tip="A connector you add yourself by URL in Claude (Customize > Connectors). Claude connects to it from Anthropic's cloud.">custom connector</span>.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>From your laptop to Claude, step by step</h2>
+<p>Press <b>Play</b>. The animation stops after each step. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. The panel shows real commands, config and headers.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 400" role="img" aria-label="Animated walkthrough: deploying the Next.js MCP server, connecting Claude, Claude Code, Cursor and the Inspector, and production checks"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+<h3>The deploy-ready PRM route</h3>
+<p>This is File 1 from lesson 7, at the same path, with one change: <code translate="no">resourceUrl</code> is set explicitly from an environment variable, so a proxy or a moved route cannot change it. The <code translate="no">resourceUrl</code> option is from Vercel's guide, which hard-codes the URLs.</p>
+<pre translate="no" class="code"><code translate="no">// app/.well-known/oauth-protected-resource/mcp/route.ts
+import { protectedResourceHandler, metadataCorsOptionsRequestHandler } from "mcp-handler";
+
+const handler = protectedResourceHandler({
+  authServerUrls: [process.env.AUTH_ISSUER!], // e.g. https://auth.example.com
+  resourceUrl: process.env.MCP_RESOURCE!,     // e.g. https://issues.example.com/mcp
+});
+
+const corsHandler = metadataCorsOptionsRequestHandler();
+
+export { handler as GET, corsHandler as OPTIONS };</code></pre>
+<p>And in <code translate="no">verifyToken</code> (lesson 7), the audience comes from the same variable: <code translate="no">jwtVerify(token, JWKS, { issuer: process.env.AUTH_ISSUER, audience: process.env.MCP_RESOURCE })</code>. <code translate="no">AUTH_ISSUER</code> and <code translate="no">MCP_RESOURCE</code> are names we chose. Set them in your Vercel project's environment variables.</p>
+<p class="predict"><b>Same name, different meaning:</b> <code translate="no">withMcpAuth</code> also takes a <code translate="no">resourceUrl</code> option, but there it only overrides the <i>origin</i>. It builds <code translate="no">${resourceUrl}${resourceMetadataPath}</code>. Passing <code translate="no">MCP_RESOURCE</code> there would point the 401 at <code translate="no">https://issues.example.com/mcp/.well-known/…</code>. Leave it out, or pass only <code translate="no">https://issues.example.com</code>. <a href="#src3">[3]</a></p>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Production readiness board</h2>
+<p class="predict"><b>Predict first:</b> three items start unticked. Before you tick "PRM <code translate="no">resource</code> = canonical URL", guess which step breaks for the user while it is unticked. Is it the first 401, reading the metadata, or the token check on <code translate="no">/mcp</code>? Tick it and see which marker disappears.</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 260" role="img" aria-label="Diagram of the deployed setup. Numbered red markers show where each unticked checklist item causes a failure."></svg>
+  <div class="checks" id="checks"></div>
+  <div class="controls"><button id="allOn">Tick all</button><button id="resetEx">Reset</button></div>
+  <div class="picks" id="exOut" aria-live="polite"></div>
+  <ul class="fails" id="fails" aria-live="polite"></ul>
+  <figcaption><b>Each unticked item puts a numbered marker where it fails.</b> Every item comes from the MCP spec, RFC 9728, mcp-handler or Claude's docs. See the Sources.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>"Works on localhost" is not "works in Claude"</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>The Inspector on my laptop connects to <code translate="no">localhost:3000/mcp</code>, so Claude will connect too.</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="6" y="20" width="96" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="54" y="44" text-anchor="middle">Claude</text><path d="M104 40 L196 40" stroke="var(--bad)" fill="none" marker-end="url(#ah0)"/><rect x="200" y="20" width="94" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="247" y="44" text-anchor="middle">localhost</text><text class="ts" x="150" y="84" text-anchor="middle" font-family="var(--mono)">resource: http://localhost:3000</text><text class="ts" x="150" y="106" text-anchor="middle">unreachable, wrong resource</text></svg></div>
+  <div class="side right"><h3>Better picture</h3><p>Claude connects from Anthropic's cloud to a public HTTPS URL, and the metadata and tokens name that same URL.</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="6" y="20" width="96" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="54" y="44" text-anchor="middle">Claude</text><path d="M104 40 L196 40" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><rect x="200" y="20" width="94" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="247" y="44" text-anchor="middle">public /mcp</text><text class="ts" x="150" y="84" text-anchor="middle" font-family="var(--mono)">resource: https://issues…/mcp</text><text class="ts" x="150" y="106" text-anchor="middle">reachable, same URL everywhere</text></svg></div>
+</div>
+<p>Why it matters: three things change when you leave your laptop. The first is reachability: Claude needs the public internet on port 443. The second is identity: the canonical URI is now the public URL, so PRM and audience must change with it. The third is browser access: clients in a web page need CORS on the PRM and on <code translate="no">/mcp</code>. Claude Code and the Inspector run on your machine, which is why they can work on localhost while Claude cannot.</p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>MCP in December 2026: stateless, governed in the open, still moving</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 150" role="img" aria-label="Timeline of MCP specification revisions from 2024-11-05 to the current 2026-07-28, with the next release targeted for 2027-03-30.">
+    <line x1="30" y1="75" x2="650" y2="75" stroke="var(--border-strong)" stroke-width="2"/>
+    <line x1="604" y1="75" x2="650" y2="75" stroke="var(--surface)" stroke-width="2" stroke-dasharray="4 4"/>
+    <g data-tip="First published revision."><circle cx="40" cy="75" r="6" fill="var(--muted)"/><text class="tl-l" x="40" y="46" text-anchor="middle">2024-11-05</text><text class="tl-s" x="40" y="60" text-anchor="middle">first release</text></g>
+    <g data-tip="Introduced OAuth 2.1-based authorization and the Streamable HTTP transport; deprecated HTTP+SSE."><circle cx="137" cy="75" r="6" fill="var(--muted)"/><text class="tl-l" x="137" y="100" text-anchor="middle">2025-03-26</text><text class="tl-s" x="137" y="114" text-anchor="middle">OAuth 2.1,</text><text class="tl-s" x="137" y="127" text-anchor="middle">Streamable HTTP</text></g>
+    <g data-tip="An earlier revision."><circle cx="193" cy="75" r="6" fill="var(--muted)"/><text class="tl-l" x="200" y="46" text-anchor="middle">2025-06-18</text></g>
+    <g data-tip="The revision before the current one."><circle cx="303" cy="75" r="6" fill="var(--muted)"/><text class="tl-l" x="303" y="46" text-anchor="middle">2025-11-25</text><text class="tl-s" x="303" y="60" text-anchor="middle">previous revision</text></g>
+    <g data-tip="9 Dec 2025: the Linux Foundation announced the Agentic AI Foundation, with MCP (contributed by Anthropic) as a founding project."><rect x="308" y="84" width="8" height="10" fill="var(--c4-stroke)"/><text class="tl-s" x="316" y="108" text-anchor="middle">AAIF formed</text><text class="tl-s" x="316" y="121" text-anchor="middle">9 Dec 2025</text></g>
+    <g data-tip="Current revision: stateless core, no sessions or initialize, server/discover, Multi Round-Trip Requests (MRTR), DCR deprecated."><circle cx="468" cy="75" r="8" fill="var(--accent)"/><text class="tl-l" x="468" y="46" text-anchor="middle">2026-07-28 · current</text><text class="tl-s" x="468" y="60" text-anchor="middle">stateless core</text></g>
+    <g data-tip="Target date from the MCP roadmap (updated 16 Nov 2026). A target, not a fact."><circle cx="636" cy="75" r="6" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 2"/><text class="tl-l" x="626" y="100" text-anchor="middle">2027-03-30</text><text class="tl-s" x="626" y="114" text-anchor="middle">next, targeted</text></g>
+    <text class="tl-s" x="40" y="142">Dots are placed by date. Hover a dot for what it brought.</text>
+  </svg>
+  <figcaption><b>Five revisions in about 20 months, and a six-month cycle from now on.</b> The dashed dot is a target date, not a release.</figcaption>
+</figure>
+<div class="now">
+  <div class="asof">Checked 13 December 2026 · current spec revision: 2026-07-28</div>
+  <ul>
+    <li><b>Current revision 2026-07-28.</b> Version strings name the last date of backwards-incompatible changes. Each revision is Draft, Current or Final. <a href="#src12">[12]</a></li>
+    <li><b>What 2026-07-28 changed:</b> no protocol sessions and no <code translate="no">initialize</code>; <code translate="no">_meta</code> on every request; a required <code translate="no">server/discover</code>; <code translate="no">subscriptions/listen</code> instead of the GET stream; Multi Round-Trip Requests instead of server-sent requests; <code translate="no">resultType</code> on every result; no SSE resumability. <a href="#src11">[11]</a></li>
+    <li><b>Deprecated, not removed:</b> roots, sampling and logging; the HTTP+SSE transport; <code translate="no">includeContext</code> "thisServer"/"allServers"; and Dynamic Client Registration, in favour of Client ID Metadata Documents. Deprecated features stay at least twelve months (ninety days under an expedited exception) before they can be removed. <a href="#src11">[11]</a> <a href="#src12">[12]</a></li>
+    <li><b>Governance.</b> On 9 December 2025 the Linux Foundation announced the Agentic AI Foundation (AAIF), with MCP, contributed by Anthropic, as a founding project next to goose (Block) and AGENTS.md (OpenAI). <a href="#src14">[14]</a></li>
+    <li><b>Release rhythm.</b> The roadmap moves the spec to a six-month release cycle. Planning for the September 2027 release starts in late January 2027. <a href="#src13">[13]</a></li>
+    <li><b>Tooling has caught up.</b> mcp-handler 2.x serves 2026-07-28 natively, and Vercel's guide (updated 18 Sep 2026) uses it with <code translate="no">@modelcontextprotocol/server</code> 2.x. Claude's custom connectors offer CIMD ("Claude's OAuth client") and DCR. <a href="#src17">[17]</a> <a href="#src1">[1]</a> <a href="#src9">[9]</a></li>
+  </ul>
+</div>
+<div class="outlook">
+  <div class="asof">Outlook, not fact</div>
+  <p>The MCP roadmap (last updated 16 November 2026) targets the next release for <b>30 March 2027</b>, replacing an earlier December 2026 target. Its priority areas: agentic messaging (server-initiated events, Tasks), HTTP over stdio and ETag caching, agent identity (DPoP, workload identity, RFC 8693 token exchange), a redesigned <code translate="no">tools/call</code> result shape with progressive discovery, and generated SDKs. The roadmap says it "reflects current thinking rather than firm commitments". <a href="#src13">[13]</a> The authorization spec also expects a future revision to make <code translate="no">iss</code> in authorization responses a MUST. <a href="#src5">[5]</a></p>
+</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Five questions, no scrolling</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In three sentences, explain why <code translate="no">https://issues.example.com/mcp</code> must appear in three places, name the three places, and say what breaks if one is different. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="The canonical URL has to match because…"></textarea>
+<div class="task"><b>Practice (10 min), with your own server:</b> (1) Deploy it (a Vercel preview is fine) and set <code translate="no">AUTH_ISSUER</code> and <code translate="no">MCP_RESOURCE</code>. (2) Run <code translate="no">curl -i -X POST https://YOUR-URL/mcp</code> with no token and check that the 401 has <code translate="no">WWW-Authenticate</code> with <code translate="no">resource_metadata</code>. (3) Fetch that metadata URL and compare <code translate="no">resource</code> with the URL you will give clients, character by character. (4) Open the MCP Inspector against the deployed URL: <code translate="no">npx @modelcontextprotocol/inspector@latest --server-url https://YOUR-URL/mcp --transport http</code>, sign in, and call a tool. Note: a preview deployment has its own URL, so <code translate="no">MCP_RESOURCE</code> must equal that preview URL and your authorization server must accept it as resource and audience (or test on production). Vercel's Deployment Protection also guards previews. Vercel documents the <code translate="no">x-vercel-protection-bypass</code> header for testing them.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>Claude connects from Anthropic's cloud, so your server needs a public HTTPS URL on port 443. Claude Code and the Inspector run locally.</li>
+  <li>One canonical URI everywhere: the URL clients call, PRM <code translate="no">resource</code> and the token audience. Set <code translate="no">resourceUrl</code> explicitly.</li>
+  <li>Browser-based clients need CORS: mcp-handler adds it to the PRM (and <code translate="no">metadataCorsOptionsRequestHandler</code> answers the preflight). On <code translate="no">/mcp</code> you add it yourself.</li>
+  <li>Before launch: 401 with <code translate="no">resource_metadata</code>, audience check, Origin check, no passthrough, small scopes, no tokens in logs, clear tool descriptions.</li>
+  <li>MCP 2026-07-28 is current. Deprecated features stay at least 12 months. The next release is targeted for 2027-03-30 under the AAIF.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Canonical URI</dt><dd>The one URL that identifies your MCP server, used as <code translate="no">resource</code> and token audience.</dd>
+  <dt>Custom connector</dt><dd>A remote MCP server you add to Claude by URL (Customize &gt; Connectors).</dd>
+  <dt>CORS</dt><dd>Headers that let a web page from another origin read a response, such as your PRM.</dd>
+  <dt>Deprecated</dt><dd>A feature state in MCP: still in the spec, scheduled for removal, kept at least 12 months.</dd>
+  <dt>AAIF</dt><dd>The Agentic AI Foundation, a foundation under the Linux Foundation where MCP is a founding project.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://vercel.com/docs/mcp/deploy-mcp-servers-to-vercel" target="_blank" rel="noopener">Vercel docs: Deploy MCP servers to Vercel</a>. It covers the install, the Inspector test, connecting Claude, ChatGPT and Cursor, auth, and function duration limits.</p>
+<div class="ask">You finished the course. Ask your teacher: "Review my deployed server against the checklist", "Quiz me on lessons 4 to 8", or "What changed in MCP since I took this course?"</div>
+<div class="navrow"><a href="0008-security-traps.html">Lesson 8: Security traps</a><a href="../roadmap.html">Course roadmap</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b> (all opened 13 December 2026)</p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+
+<script src="../course.js"></script>
+
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. The walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+// positions
+const CLA = [105, 50], CC = [105, 110], CUR = [105, 170], BRC = [105, 230], R1 = [520, 70], R2 = [520, 118], ASP = [275, 268];
+function msg(S, u, lines, tip = 'Real commands, config or headers, trimmed to fit.') { lines.forEach((s, i) => add(S, u, 'm' + i, text(24, 336 + i * 20, s, 'mono-t', tip, 'start'))); }
+
+chapter('1 · Deploy');
+step(8, 'Start from lesson 7: one Next.js app with two routes, at app/mcp and the matching .well-known path. /mcp is the MCP endpoint, wrapped in withMcpAuth. The PRM route tells clients which authorization server to use.', (S, u) => {
+  add(S, seg(u, 0, .3), 'app', box(370, 20, 300, 180, 'frame', null, 'Your Next.js App Router app.'));
+  add(S, seg(u, 0, .3), 'appL', text(382, 38, 'Your Next.js app', 'ts', null, 'start'));
+  add(S, seg(u, .2, .5), 'r1', box(385, 52, 270, 36, 'c2', '/mcp · withMcpAuth', 'app/mcp/route.ts: createMcpHandler wrapped in withMcpAuth (lesson 7).'));
+  add(S, seg(u, .4, .7), 'r2', box(385, 100, 270, 36, 'c2', 'PRM · …/oauth-protected-resource/mcp', 'app/.well-known/oauth-protected-resource/mcp/route.ts: serves the PRM JSON (lesson 7).'));
+  add(S, seg(u, .5, .8), 'panel', box(10, 316, 660, 78, 'frame', null, 'The panel: real commands, config and headers.'));
+  msg(S, seg(u, .6, 1), ['app/mcp/route.ts                                    → /mcp',
+    'app/.well-known/oauth-protected-resource/mcp/route.ts → PRM (JSON)',
+    'verifyToken (lesson 7): jose jwtVerify with issuer and audience'], 'The two route files, as in lesson 7. With app/api/mcp/route.ts (lesson 3) the path would be /api/mcp everywhere instead.');
+});
+step(8, 'Deploy it, for example to Vercel, where each request runs in a Vercel Function. You get a public HTTPS URL. That URL plus the route path is your server\'s canonical URI.', (S, u) => {
+  mv(S, seg(u, .1, .4), 'appL', { s: 'Deployed · https://issues.example.com' });
+  add(S, seg(u, .3, .7), 'pub', text(520, 214, 'public · HTTPS · port 443', 'ts', 'Reachable from the internet, on the standard HTTPS port.'));
+  msg(S, seg(u, .1, .5), ['npm i mcp-handler@2 @modelcontextprotocol/server@2 zod@4    # Vercel guide: Node 22+',
+    'deploy (e.g. to Vercel)  →  public URL https://issues.example.com',
+    'canonical URI: https://issues.example.com/mcp   (no trailing slash, no #fragment)'], 'Install line from Vercel\'s guide. Canonical URI rules come from the MCP authorization spec.');
+  hl(S, seg(u, .1, 1), 'app');
+});
+step(8, 'Keep the two URLs that matter in environment variables: the authorization server\'s issuer and your canonical URI. Every check then reads the same value.', (S, u) => {
+  add(S, seg(u, .2, .6), 'env', text(385, 164, 'env: AUTH_ISSUER · MCP_RESOURCE', 'mono-t', 'Environment variables set in your Vercel project. The names are our own choice.', 'start'));
+  msg(S, seg(u, .1, .5), ['# Vercel project → environment variables (names are our own choice)',
+    'AUTH_ISSUER=https://auth.example.com',
+    'MCP_RESOURCE=https://issues.example.com/mcp']);
+  hl(S, seg(u, .2, 1), 'app');
+});
+step(9, 'One string, three places: the URL the client calls, the resource in your PRM, and the audience your verifyToken expects. If one differs, discovery or the token check fails.', (S, u) => {
+  hl(S, seg(u, 0, .4), 'r1'); hl(S, seg(u, .3, .7), 'r2'); hl(S, seg(u, .6, 1), 'env');
+  msg(S, seg(u, 0, .6), ['client URL    https://issues.example.com/mcp',
+    'PRM resource  https://issues.example.com/mcp   ← resourceUrl: MCP_RESOURCE',
+    'token aud     https://issues.example.com/mcp   ← jwtVerify audience: MCP_RESOURCE'], 'The same canonical URI in all three places.');
+});
+
+chapter('2 · Connect');
+step(9, 'In Claude: Customize › Connectors, + Add, Add custom connector, then paste the URL. Claude connects from Anthropic\'s cloud, so the server must be reachable from the public internet on port 443.', (S, u) => {
+  add(S, seg(u, 0, .4), 'cla', box(20, 30, 170, 40, 'c1', 'Claude (cloud)', 'Claude\'s MCP client for your custom connector, running in Anthropic\'s cloud.'));
+  add(S, seg(u, .3, .7), 'claA', arrow(192, 50, 383, 68, [260, 50], [320, 64], 'Claude reaches /mcp over the public internet.'));
+  msg(S, seg(u, .1, .5), ['Customize › Connectors › + Add › Add custom connector',
+    'Name: Issues      URL: https://issues.example.com/mcp',
+    'OAuth client options include "Claude\'s OAuth client (CIMD)" and DCR'], 'Menu path and options from Claude\'s Help Center (Pro and Max plans; on Team and Enterprise an Owner adds connectors).');
+});
+step(9, 'The first call has no token. Your server answers 401 and points to the PRM. The client reads it, finds auth.example.com, and opens the sign-in page. That is lessons 5 and 6, live.', (S, u) => {
+  add(S, seg(u, .4, .7), 'as', box(200, 250, 150, 36, 'c4', 'auth.example.com', 'Your authorization server. The user signs in here and the client gets a token for /mcp.'));
+  fly(S, seg(u, 0, .2), 'f1', CLA, R1); fly(S, seg(u, .2, .4), 'f2', R1, CLA, 'var(--bad)');
+  fly(S, seg(u, .4, .6), 'f3', CLA, R2); fly(S, seg(u, .65, .9), 'f4', CLA, ASP, 'var(--c4-stroke)');
+  msg(S, seg(u, 0, .4), ['POST /mcp → 401   WWW-Authenticate: Bearer resource_metadata="https://issues…/…/mcp"',
+    'GET /.well-known/oauth-protected-resource/mcp → {"resource":"https://issues…/mcp",',
+    '  "authorization_servers":["https://auth.example.com"]} → AS → sign-in → token'], 'Trimmed. The full flow is in lessons 5 and 6.');
+  hl(S, seg(u, .2, .6), 'r2');
+});
+step(8, 'In Claude Code, add the server with one command, then run /mcp to sign in through your browser. Claude Code runs on your computer, so it can also reach localhost while you develop.', (S, u) => {
+  add(S, seg(u, 0, .4), 'cc', box(20, 90, 170, 40, 'c1', 'Claude Code', 'Claude Code, the CLI, running on your computer.'));
+  add(S, seg(u, .3, .7), 'ccA', arrow(192, 110, 383, 72, [260, 110], [320, 80], 'Claude Code connects over Streamable HTTP.'));
+  msg(S, seg(u, .1, .5), ['claude mcp add --transport http issues https://issues.example.com/mcp',
+    '# then, inside Claude Code:',
+    '/mcp        → then follow the steps in your browser to log in'], 'Commands from the Claude Code MCP docs.');
+});
+step(8, 'Cursor reads a "url" entry from .cursor/mcp.json. The MCP Inspector is the quickest manual test: point it at the deployed URL and call a tool by hand.', (S, u) => {
+  add(S, seg(u, 0, .4), 'cur', box(20, 150, 170, 40, 'c1', 'Cursor · Inspector', 'Cursor and the MCP Inspector, both running on your computer.'));
+  add(S, seg(u, .3, .7), 'curA', arrow(192, 170, 383, 76, [260, 170], [320, 96], 'They connect over Streamable HTTP.'));
+  msg(S, seg(u, .1, .5), ['.cursor/mcp.json  {"mcpServers":{"issues":{"url":"https://issues.example.com/mcp"}}}',
+    'npx @modelcontextprotocol/inspector@latest \\',
+    '  --server-url https://issues.example.com/mcp --transport http'], 'Cursor config and Inspector command as shown in Vercel\'s guide, with our URL.');
+});
+
+chapter('3 · Production checks');
+step(10, 'The resource value must be exact. Without resourceUrl, mcp-handler builds it from the PRM route\'s own URL. It comes out wrong at the root .well-known path (as in Vercel\'s guide) or behind a proxy that does not forward the host. RFC 9728 says the client must not use it then. So set resourceUrl explicitly.', (S, u) => {
+  add(S, seg(u, 0, .3), 'rbad', text(520, 234, '✗ resource: https://issues.example.com', 'bad-t', 'What the PRM says if resourceUrl is left out: the path /mcp is missing.'));
+  mv(S, seg(u, .6, .8), 'rbad', { s: '✓ resource: https://issues.example.com/mcp', c: 'good-t' });
+  hl(S, u, 'r2');
+  msg(S, seg(u, 0, .4), ['PRM at the root path, no resourceUrl → "resource": "https://issues.example.com"',
+    'Client called https://issues.example.com/mcp → not identical → MUST NOT use it',
+    'Fix: protectedResourceHandler({ authServerUrls: [ISSUER], resourceUrl: RESOURCE })'], 'Behaviour from mcp-handler\'s auth-metadata.ts source. The rule is from RFC 9728 section 3.3.');
+});
+step(10, 'Browser-based MCP clients call from another origin, so they need CORS twice. On the PRM, mcp-handler adds the headers and metadataCorsOptionsRequestHandler answers the preflight. On /mcp, neither mcp-handler nor the SDK adds CORS. So answer the OPTIONS preflight yourself, and allow only origins on your Origin allowlist.', (S, u) => {
+  add(S, seg(u, 0, .4), 'brc', box(20, 210, 170, 40, 'c1', 'Browser-based client', 'An MCP client running in a web page.'));
+  add(S, seg(u, .3, .7), 'brcA', arrow(192, 226, 383, 124, [270, 220], [330, 140], 'The browser fetches the PRM across origins.'));
+  fly(S, seg(u, .5, .9), 'f5', BRC, R2);
+  msg(S, seg(u, .1, .5), ['PRM:  Access-Control-Allow-Origin: *  (mcp-handler adds it, plus an OPTIONS handler)',
+    '/mcp: no CORS by default. The Authorization header makes the browser send OPTIONS',
+    '      first: answer it yourself; non-browser clients such as Claude\'s cloud skip CORS'], 'PRM headers from mcp-handler\'s auth-metadata.ts. The preflight rule is from MDN\'s CORS guide.');
+  hl(S, seg(u, .5, 1), 'r2');
+});
+step(9, 'Carry over lesson 8 on /mcp: check Origin, verify the audience against MCP_RESOURCE, never forward the client\'s token, and never log authInfo.token.', (S, u) => {
+  hl(S, u, 'r1');
+  msg(S, seg(u, 0, .5), ['✓ Origin present and not allowed → 403      ✓ aud = MCP_RESOURCE, iss = AUTH_ISSUER',
+    '✓ small requiredScopes, step up with 403    ✓ separate token for downstream APIs',
+    '✓ never return or log authInfo.token        ✓ tool descriptions say what they change'], 'Checklist items. Each one is sourced in the explorer below.');
+});
+step(7, 'Shipped: a public HTTPS URL, metadata any client can read, the same canonical URI everywhere, and tokens that are checked and kept out of logs.', (S, u) => {
+  hl(S, u, 'r1', 'r2', 'cla', 'cc', 'cur', 'brc', 'as');
+  msg(S, seg(u, 0, .4), ['public URL ✓    PRM + CORS ✓    resource = aud = client URL ✓',
+    '401 with resource_metadata ✓    Origin ✓    no passthrough ✓    no tokens in logs ✓', '']);
+});
+
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. The explorer: production readiness board ================= */
+(() => {
+  const ITEMS = [
+    { id: 'https', l: 'Public HTTPS URL on port 443', at: [220, 44], fail: 'Claude cannot connect: it reaches custom connectors from Anthropic\'s cloud, over the public internet, on port 443.' },
+    { id: 'prm', l: 'PRM route served', at: [430, 104], fail: 'No PRM: clients cannot discover your authorization server. MCP servers MUST implement RFC 9728 metadata.' },
+    { id: 'cors', l: 'CORS for browser clients (PRM and /mcp)', at: [220, 124], fail: 'Browser-based clients cannot read the PRM or call /mcp from another origin. mcp-handler adds CORS only on the PRM. /mcp needs your own CORS headers and OPTIONS answer, for origins on your allowlist.' },
+    { id: 'res', l: 'PRM resource = canonical URL', at: [220, 84], fail: 'resource is not identical to the URL the client called, so the client MUST NOT use the metadata (RFC 9728, section 3.3).' },
+    { id: 'www', l: '401 includes resource_metadata', at: [430, 24], fail: 'The 401 gives no pointer to the PRM. The client has to fall back to trying well-known URLs.' },
+    { id: 'aud', l: 'Audience checked in verifyToken', at: [345, 24], fail: 'Tokens issued for other services are accepted. Servers MUST validate that tokens were issued for them.' },
+    { id: 'pass', l: 'No token passthrough', at: [470, 44], fail: 'The client\'s token reaches the Tracker API. MCP servers MUST NOT pass it through.' },
+    { id: 'origin', l: 'Origin validated on /mcp', at: [200, 170], fail: 'A page on another site can send requests to /mcp (DNS rebinding, for local servers). Servers MUST validate Origin.' },
+    { id: 'logs', l: 'Tokens never logged', at: [466, 160], fail: 'Anyone who can read the logs can replay tokens. mcp-handler\'s docs say: do not return or log authInfo.token.' },
+    { id: 'scopes', l: 'Least-privilege scopes', at: [180, 24], fail: 'One leaked token can do everything. Start with a small scope and step up with 403 insufficient_scope.' },
+    { id: 'desc', l: 'Tool descriptions say what they change', at: [20, 24], fail: 'Users approving a call cannot tell what the tool does. The spec says users should understand each tool before authorizing it.' },
+  ];
+  const START_OFF = ['cors', 'res', 'origin'];
+  const on = {}; const reset = () => ITEMS.forEach(it => on[it.id] = !START_OFF.includes(it.id)); reset();
+  const svg = $('#exSvg'), out = $('#exOut'), fails = $('#fails');
+  $('#checks').innerHTML = ITEMS.map(it => `<label><input type="checkbox" data-id="${it.id}"> <span>${esc(it.l)}</span></label>`).join('');
+  const B = (x, y, w, h, c, l, tip) => `<g class="c-${c}" data-tip="${esc(tip)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" stroke-width=".8"/><text class="tm" x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${esc(l)}</text></g>`;
+  function render() {
+    $('#checks').querySelectorAll('input').forEach(i => i.checked = on[i.dataset.id]);
+    const off = ITEMS.filter(it => !on[it.id]);
+    let g = `<defs><marker id="ahx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>`;
+    g += B(20, 24, 160, 40, 'c1', 'Claude (cloud)', 'Claude\'s MCP client, in Anthropic\'s cloud.');
+    g += B(20, 104, 160, 40, 'c1', 'Browser-based client', 'An MCP client running in a web page.');
+    g += B(20, 184, 160, 40, 'gray', 'Page on another site', 'Any other website open in a browser.');
+    g += B(260, 24, 170, 40, 'c2', '/mcp', 'Your MCP endpoint.');
+    g += B(260, 104, 170, 40, 'c2', 'PRM route', '/.well-known/oauth-protected-resource');
+    g += B(260, 190, 170, 36, 'gray', 'Logs', 'Your server and platform logs.');
+    g += B(510, 24, 150, 40, 'gray', 'Tracker API', 'A downstream API your tools call.');
+    g += B(510, 104, 150, 40, 'c4', 'auth.example.com', 'Your authorization server, named in the PRM.');
+    const A = (d, bad) => `<path class="${bad ? 'arr-bad' : 'arr'}" d="${d}" marker-end="url(#ahx)"/>`;
+    g += A('M182 44 L258 44', !on.https) + A('M182 54 L258 116', !on.res) + A('M182 124 L258 124', !on.cors) + A('M182 198 L268 66', !on.origin);
+    g += A('M432 44 L508 44', !on.pass) + A('M432 124 L508 124') + A('M430 56 C475 90, 475 200, 432 206', !on.logs);
+    if (!on.prm) g += `<line x1="268" y1="110" x2="422" y2="138" stroke="var(--bad)" stroke-width="2"/><line x1="268" y1="138" x2="422" y2="110" stroke="var(--bad)" stroke-width="2"/>`;
+    off.forEach(it => { const n = ITEMS.indexOf(it) + 1, [x, y] = it.at;
+      g += `<g class="pin" data-tip="${esc(n + '. ' + it.l + ' is off: ' + it.fail)}"><circle cx="${x}" cy="${y}" r="10"/><text x="${x}" y="${y + 4}" text-anchor="middle">${n}</text></g>`; });
+    g += off.length ? `<text class="bad-t" x="340" y="250" text-anchor="middle">${off.length} problem${off.length === 1 ? '' : 's'}: hover a marker or read the list below</text>`
+      : `<text class="good-t" x="340" y="250" text-anchor="middle">✓ Ready to ship: every item on the checklist is on</text>`;
+    svg.innerHTML = g;
+    out.textContent = `${ITEMS.length - off.length} of ${ITEMS.length} ready`;
+    fails.innerHTML = off.map(it => `<li><span class="n">${ITEMS.indexOf(it) + 1}</span><span><b>${esc(it.l)}</b> is off. ${esc(it.fail)}</span></li>`).join('');
+  }
+  $('#checks').onchange = e => { const i = e.target.closest('input'); if (i) { on[i.dataset.id] = i.checked; render(); } };
+  $('#allOn').onclick = () => { ITEMS.forEach(it => on[it.id] = true); render(); };
+  $('#resetEx').onclick = () => { reset(); render(); };
+  render();
+})();
+
+/* ================= 6. Quiz ================= */
+const QUIZ = [
+  { q: 'Your server works in the MCP Inspector on localhost, but Claude cannot connect to it. What is the most likely cause?', a: ['Claude still needs the old HTTP+SSE transport', 'Claude can only launch servers over stdio', 'Claude\'s cloud cannot reach your localhost'], c: 2,
+    why: ['HTTP+SSE is deprecated. Claude uses Streamable HTTP for remote servers.', 'Custom connectors in Claude are remote servers reached by URL, not stdio programs.', 'Right. Claude connects from Anthropic\'s cloud, so it needs a public HTTPS URL on port 443.'] },
+  { q: 'The client called https://issues.example.com/mcp. Your PRM says "resource": "https://issues.example.com". What does the client do?', a: ['It must not use that metadata at all', 'It accepts it, because the host matches', 'It uses it but drops the /mcp path'], c: 0,
+    why: ['Right. RFC 9728 says the resource value MUST be identical to the URL the client used. Otherwise the metadata MUST NOT be used.', 'The rule is exact identity, not a host match.', 'The client does not repair the value. A mismatch means the metadata is not used.'] },
+  { q: 'Which value should the audience in your verifyToken match?', a: ['The authorization server\'s issuer URL', 'Your canonical MCP URL, same as PRM resource', 'The client_id the client registered with'], c: 1,
+    why: ['The issuer is checked too, but as iss, not aud.', 'Right. Clients request tokens with resource = your canonical URI, and you check that the token was issued for it.', 'client_id identifies the client app, not the resource the token is for.'] },
+  { q: 'Dynamic Client Registration is "deprecated" in spec 2026-07-28. What does that mean?', a: ['It was deleted from the spec on that date', 'Only clients older than 2025 may still use it', 'It stays in the spec for at least 12 months'], c: 2,
+    why: ['Deprecated features remain in the spec. Removal comes later, in a future revision.', 'The spec keeps DCR for authorization servers that do not support CIMD, whatever the client\'s age.', 'Right. Deprecated features stay at least twelve months (ninety days under an expedited exception) before removal.'] },
+  { q: 'Since December 2025, which body hosts the MCP project?', a: ['The Agentic AI Foundation, under the Linux Foundation', 'The IETF OAuth working group', 'Anthropic alone, as a closed specification'], c: 0,
+    why: ['Right. The Linux Foundation announced the AAIF on 9 Dec 2025 with MCP, contributed by Anthropic, as a founding project.', 'The IETF writes the OAuth RFCs MCP builds on, not MCP itself.', 'Anthropic contributed MCP to the AAIF in December 2025.'] },
+];
+
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. Sources (only pages opened) and simplifications ================= */
+const SOURCES = [
+  ['Vercel docs, "Deploy MCP servers to Vercel" (last updated 18 Sep 2026): install line, Node.js 22+, Inspector command, connecting Claude/ChatGPT/Cursor, withMcpAuth, PRM route with resourceUrl, Deployment Protection bypass header', 'https://vercel.com/docs/mcp/deploy-mcp-servers-to-vercel'],
+  ['vercel-labs/mcp-handler 2.5.0 source, src/auth/auth-metadata.ts: CORS headers, resource derived from the request when resourceUrl is omitted', 'https://github.com/vercel-labs/mcp-handler/blob/main/src/auth/auth-metadata.ts'],
+  ['vercel-labs/mcp-handler docs/AUTHORIZATION.md and src/auth/auth-wrapper.ts: withMcpAuth options (resourceUrl is an origin override), 401/403 behaviour, "Do not return or log authInfo.token"', 'https://github.com/vercel-labs/mcp-handler/blob/main/docs/AUTHORIZATION.md'],
+  ['RFC 9728, "OAuth 2.0 Protected Resource Metadata" (April 2025), sections 1.2, 3 and 3.3', 'https://datatracker.ietf.org/doc/html/rfc9728'],
+  ['MCP specification 2026-07-28, "Authorization": canonical server URI, audience validation, 401/403, expected iss SHOULD→MUST upgrade', 'https://modelcontextprotocol.io/specification/latest/basic/authorization'],
+  ['MCP specification 2026-07-28, "Streamable HTTP": Origin validation (403), bind to localhost', 'https://modelcontextprotocol.io/specification/latest/basic/transports/streamable-http'],
+  ['MCP specification 2026-07-28, "Security Best Practices": token passthrough, scope minimization', 'https://modelcontextprotocol.io/specification/latest/basic/security_best_practices'],
+  ['MCP specification 2026-07-28, "Authorization Security Considerations": HTTPS for AS endpoints, token theft from logs', 'https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations'],
+  ['Claude Help Center, "Get started with custom connectors using remote MCP": menu path, plans, public internet and port 443, CIMD/DCR options (page says "updated over a week ago")', 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp'],
+  ['Claude Code docs, "Connect Claude Code to tools via MCP": claude mcp add --transport http, /mcp sign-in', 'https://code.claude.com/docs/en/mcp'],
+  ['MCP specification 2026-07-28 changelog: major changes, deprecations, 12-month deprecation window', 'https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx'],
+  ['MCP specification, "Versioning": current revision 2026-07-28, revision states, deprecation timing', 'https://modelcontextprotocol.io/specification/versioning'],
+  ['MCP Roadmap (last updated 16 Nov 2026): next release targeted 30 March 2027, six-month cycle, priority areas', 'https://modelcontextprotocol.io/development/roadmap'],
+  ['Linux Foundation press release, "Linux Foundation Announces the Formation of the Agentic AI Foundation" (9 Dec 2025)', 'https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation'],
+  ['MCP specification 2026-07-28, "Tools": human in the loop, confirmation prompts', 'https://modelcontextprotocol.io/specification/latest/server/tools'],
+  ['jose docs, jwtVerify: issuer and audience options', 'https://github.com/panva/jose/blob/main/docs/jwt/verify/functions/jwtVerify.md'],
+  ['vercel-labs/mcp-handler README (2.x): peer packages, 2026-07-28 served natively, SSE and Redis removed', 'https://github.com/vercel-labs/mcp-handler'],
+  ['MDN, "Cross-Origin Resource Sharing (CORS)": the Authorization header and non-safelisted Content-Type trigger a preflight', 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS'],
+  ['MCP TypeScript SDK source, packages/server/src/server/createMcpHandler.ts: no Origin/Host validation and no CORS in the handler', 'https://github.com/modelcontextprotocol/typescript-sdk/blob/main/packages/server/src/server/createMcpHandler.ts'],
+  ['MCP specification 2026-07-28 overview, "Security and Trust & Safety": users should understand what each tool does before authorizing it', 'https://modelcontextprotocol.io/specification/latest'],
+];
+const SIMPLIFICATIONS = [
+  'The example uses https://issues.example.com/mcp with the route file app/mcp/route.ts and the PRM at app/.well-known/oauth-protected-resource/mcp, as in lesson 7. Lesson 3 and Vercel\'s guide use app/api/mcp/route.ts, which gives /api/mcp. Either works if the same URL is used everywhere.',
+  'AUTH_ISSUER and MCP_RESOURCE are variable names chosen for this course, not names any library reads.',
+  'Vercel is shown as the deployment target because mcp-handler is Vercel\'s package and its guide is current. Any host that serves your Next.js app over public HTTPS works the same way.',
+  'The walkthrough compresses discovery, registration and sign-in (lessons 5 and 6) into one step.',
+  'Claude\'s menu path is the one for Pro and Max plans. On Team and Enterprise plans an Owner adds the connector in Organization settings.',
+  'The readiness board shows one symptom per item. Real failures can show up in other places too.',
+  'The timeline lists only the revision dates. Most of what each earlier revision changed is left out.',
+  'The shop analogy is a teaching device, not a technical claim.',
+];
+
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+
+</script>
+</body>
+</html>

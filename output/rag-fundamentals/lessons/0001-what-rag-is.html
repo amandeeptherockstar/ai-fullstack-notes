@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>What RAG is, and why it exists (RAG fundamentals)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+/* lesson additions (outside the course theme) */
+details{margin-top:22px;border-top:1px solid var(--border);padding-top:10px}
+details summary{cursor:pointer;font:400 18px var(--sans)}
+svg a .c-c1>rect,svg a .c-c2>rect,svg a .c-c3>rect,svg a .c-c4>rect{stroke-width:1.4}
+svg a:hover rect{stroke:var(--hl)}
+svg a:focus-visible rect{stroke:var(--hl);stroke-width:2.4}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>What RAG is, and why it exists</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 1 of 10</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~15 min</span>
+  <span class="tag">Needs: none</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> say what RAG is and why it exists, trace one question through retrieve, augment and generate, and tell the two phases (indexing and query time) apart.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>How can an AI answer from docs it never saw?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 240" role="img" aria-label="The user's question searches the Acme help docs, the best matching chunk is found and added to the prompt, and the LLM writes an answer that cites the doc.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <text class="tm" x="8" y="26">Question: "How do I export my notes to PDF?"</text>
+    <g class="c-gray" data-tip="The user of your app. They ask the question."><rect x="8" y="74" width="70" height="52" rx="8" stroke-width=".8"/><text class="tm" x="43" y="104" text-anchor="middle">You</text></g>
+    <path class="arr" d="M80 100 L128 100" marker-end="url(#ah0)"/><text class="ts" x="104" y="64" text-anchor="middle">searches</text>
+    <rect class="frame" x="132" y="40" width="180" height="120" rx="8" data-tip="The help center of Acme Notes, a made-up app used in every lesson of this course."/>
+    <text class="ts" x="142" y="57">Acme help docs</text>
+    <g class="c-c2" data-tip="A help doc about plans and payments. It does not answer this question."><rect x="142" y="68" width="160" height="24" rx="5" stroke-width=".8"/><text class="tm" x="222" y="84" text-anchor="middle">Billing FAQ</text></g>
+    <g class="c-c2" data-tip="This doc holds the answer. Search finds it."><rect x="142" y="98" width="160" height="24" rx="5" stroke-width=".8"/><text class="tm" x="222" y="114" text-anchor="middle">Export your notes</text></g>
+    <rect class="hlr" x="139" y="95" width="166" height="30" rx="7"/>
+    <g class="c-c2" data-tip="A help doc about passwords. It does not answer this question."><rect x="142" y="128" width="160" height="24" rx="5" stroke-width=".8"/><text class="tm" x="222" y="144" text-anchor="middle">Reset your password</text></g>
+    <path class="arr" d="M314 100 L352 100" marker-end="url(#ah0)"/><text class="ts" x="333" y="88" text-anchor="middle">finds</text>
+    <g class="c-c4" data-tip="The retrieved chunk: a short passage from the Export doc. It is pasted into the prompt next to the question."><rect x="356" y="72" width="140" height="56" rx="8" stroke-width=".8"/><text class="tm" x="426" y="94" text-anchor="middle">"Choose File &gt;</text><text class="tm" x="426" y="112" text-anchor="middle">Export &gt; PDF."</text></g>
+    <path class="arr" d="M498 100 L536 100" marker-end="url(#ah0)"/><text class="ts" x="517" y="88" text-anchor="middle">adds</text>
+    <g class="c-c3" data-tip="The LLM (large language model). It reads the question plus the chunk, and writes the answer."><rect x="540" y="72" width="132" height="56" rx="8" stroke-width=".8"/><text class="tm" x="606" y="104" text-anchor="middle">LLM</text></g>
+    <text class="ts" x="606" y="144" text-anchor="middle">reads question + chunk</text>
+    <path class="arr" d="M606 152 L606 178" marker-end="url(#ah0)"/><text class="ts" x="598" y="168" text-anchor="end">writes</text>
+    <g class="c-c3" data-tip="The answer the LLM writes. The bracket names the doc it came from, so the user can check it."><rect x="250" y="182" width="422" height="40" rx="8" stroke-width=".8"/><text class="tm" x="461" y="206" text-anchor="middle">Choose File &gt; Export &gt; PDF.   [Export your notes]</text></g>
+  </svg>
+  <figcaption><b>The whole idea in one picture.</b> First, search your own docs. Then paste the best passage into the prompt. The LLM writes its answer from that passage and names where it came from. Acme Notes is a made-up app that we use throughout the course.</figcaption>
+</figure>
+<p class="answer">RAG stands for retrieval-augmented generation. When a question arrives, your app finds the most relevant passages in your own documents and adds them to the prompt. The LLM then writes its answer from those passages and cites them.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>An open-book exam for the model</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>Before the model answers, your app looks up the right pages in your docs and gives them to the model along with the question.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>Think of an open-book exam. The student is the model, and it never studied your company's handbook. So you let it bring the relevant pages into the exam, and it answers from those pages.</p><p class="breaks">Where the analogy breaks: in an exam, the student picks their own pages. In RAG, your search code picks the pages, and the model sees only what it is given. If search gives it the wrong page, the model answers from the wrong page, or it guesses.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>An <span class="term" data-tip="A large language model, like Claude or GPT. It reads text and writes text.">LLM</span> only knows its <span class="term" data-tip="The huge amount of text the model learned from. Your private docs are not in it.">training data</span>, up to a <span class="term" data-tip="The date its training data ends. Current Claude models list June 2026 as their reliable cutoff.">knowledge cutoff</span>. When it does not have a fact, it can still write a confident answer that is wrong. This is called a <span class="term" data-tip="Text that is factually wrong or not backed by the given context, written as if it were true.">hallucination</span> <a href="#src5">[5]</a>. RAG fills this knowledge gap in three steps. <b>Retrieve:</b> search your documents for the passages most related to the question. <b>Augment:</b> add those passages to the prompt. <b>Generate:</b> the LLM writes the answer from those passages and can cite them. The name comes from a 2020 research paper by Patrick Lewis and 11 co-authors. The paper calls the search side "non-parametric memory", meaning knowledge that is kept outside the model in an index the system can search.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>One question through a RAG app, step by step</h2>
+<p>Press <b>Play</b>. The animation stops after each step so you have time to read. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, and <span class="mono">←</span> replays the current step. Hover over any shape for a short explanation.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 400" role="img" aria-label="Animated walkthrough: an LLM guesses without RAG; then documents are chunked, embedded and indexed; then a question is embedded, matching chunks are retrieved, added to the prompt, and the LLM answers with a citation."><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+<p>Each box you just saw gets its own lesson later: tokens in lesson 2, embeddings in 3, chunking in 4, the index in 5, search in 6, and building the prompt in 7.</p>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Turn retrieval off and the answer becomes a guess</h2>
+<p class="predict"><b>Predict first:</b> right now, retrieval is on and the answer is correct. Imagine the "Export your notes" doc was never added to the index. Will the bot still say "File &gt; Export &gt; PDF"? Make your guess, then click "Remove the Export doc".</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 392" role="img" aria-label="The index, the prompt that is sent to the LLM, and the answer. They change when you switch retrieval or remove a doc."></svg>
+  <div class="controls">
+    <button id="tglRet" aria-pressed="true" data-tip="Switch the retrieve and augment steps on or off. Off means the question goes to the LLM alone.">Retrieval: on</button>
+    <button id="tglDoc" aria-pressed="false" data-tip="Remove or restore the Export doc in the index. This copies a common bug: a doc that never got indexed.">Remove the Export doc</button>
+    <button id="resetEx">Reset</button>
+  </div>
+  <div class="picks" id="exOut" aria-live="polite"></div>
+  <figcaption><b>Watch the middle column.</b> The LLM is the same in every case. Only the prompt changes, and the answer changes because the prompt did. Token counts are for the text shown, counted with OpenAI's tokenizer. Lesson 2 explains tokens. The answers were written to illustrate the idea and are not real model output.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>RAG does not teach the model your data</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>RAG trains the model on your docs and changes its weights, which are the numbers inside the model that training sets. After that, the model "knows" Acme Notes.</p>
+    <svg viewBox="0 0 300 100" aria-hidden="true"><rect x="6" y="30" width="78" height="40" rx="7" fill="none" stroke="var(--bad)"/><text class="tm" x="45" y="55" text-anchor="middle">Docs</text><path d="M86 50 L196 50" stroke="var(--bad)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="141" y="41" text-anchor="middle">trains</text><rect x="200" y="22" width="94" height="56" rx="7" fill="none" stroke="var(--bad)"/><text class="tm" x="247" y="45" text-anchor="middle">LLM</text><text class="ts" x="247" y="64" text-anchor="middle">weights change</text></svg></div>
+  <div class="side right"><h3>Better picture</h3><p>RAG only changes the prompt, one question at a time. The model's weights never change.</p>
+    <svg viewBox="0 0 300 100" aria-hidden="true"><rect x="6" y="30" width="78" height="40" rx="7" fill="none" stroke="var(--good)"/><text class="tm" x="45" y="55" text-anchor="middle">Docs</text><path d="M86 50 L120 50" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><rect x="122" y="30" width="62" height="40" rx="7" fill="none" stroke="var(--good)"/><text class="tm" x="153" y="55" text-anchor="middle">prompt</text><path d="M186 50 L196 50" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="103" y="22" text-anchor="middle">copies a chunk</text><rect x="200" y="22" width="94" height="56" rx="7" fill="none" stroke="var(--good)"/><text class="tm" x="247" y="45" text-anchor="middle">LLM</text><text class="ts" x="247" y="64" text-anchor="middle">weights fixed</text></svg></div>
+</div>
+<p>Why this matters: if you delete a doc from the index, the next answer can no longer use it, because nothing was "learned". It also means that fixing a wrong answer is usually a data or search fix, not a training job.</p>
+<h3>Three ways to give a model your knowledge</h3>
+<figure>
+  <svg class="fig" viewBox="0 0 680 210" role="img" aria-label="Three small diagrams: put all docs in the prompt; RAG puts only the top chunks in the prompt; fine-tuning changes the model's weights with training examples.">
+    <g data-tip="Paste every doc into the prompt on every request. Anthropic suggests this for knowledge bases under about 200,000 tokens.">
+      <text class="th" x="16" y="28">1. Put it all in the prompt</text>
+      <g class="c-c2"><rect x="16" y="44" width="80" height="40" rx="6" stroke-width=".8"/><text class="tm" x="56" y="68" text-anchor="middle">all docs</text></g>
+      <path class="arr" d="M98 64 L128 64" marker-end="url(#ah0)"/>
+      <g class="c-c3"><rect x="132" y="44" width="70" height="40" rx="6" stroke-width=".8"/><text class="tm" x="167" y="68" text-anchor="middle">LLM</text></g>
+      <text class="ts" x="16" y="110">Simplest. Good when everything</text><text class="ts" x="16" y="128">fits: under ~200K tokens.</text>
+      <text class="ts" x="16" y="146">Each call pays for every token.</text>
+    </g>
+    <g data-tip="RAG: search first, then paste only the most relevant chunks. It scales to large doc sets that change often, and it supports citations.">
+      <text class="th" x="242" y="28">2. RAG</text>
+      <g class="c-c1"><rect x="242" y="44" width="62" height="40" rx="6" stroke-width=".8"/><text class="tm" x="273" y="68" text-anchor="middle">index</text></g>
+      <path class="arr" d="M306 64 L322 64" marker-end="url(#ah0)"/>
+      <g class="c-c4"><rect x="326" y="44" width="54" height="40" rx="6" stroke-width=".8"/><text class="tm" x="353" y="68" text-anchor="middle">top</text></g>
+      <path class="arr" d="M382 64 L396 64" marker-end="url(#ah0)"/>
+      <g class="c-c3"><rect x="400" y="44" width="52" height="40" rx="6" stroke-width=".8"/><text class="tm" x="426" y="68" text-anchor="middle">LLM</text></g>
+      <text class="ts" x="242" y="110">For big or changing doc sets,</text><text class="ts" x="242" y="128">and when you need citations.</text>
+      <text class="ts" x="242" y="146">Adds search you must get right.</text>
+    </g>
+    <g data-tip="Fine-tuning: train the model further on example inputs and outputs, which changes its weights. OpenAI describes it as the tool for consistent behaviour.">
+      <text class="th" x="474" y="28">3. Fine-tuning</text>
+      <g class="c-gray"><rect x="474" y="44" width="84" height="40" rx="6" stroke-width=".8"/><text class="tm" x="516" y="68" text-anchor="middle">examples</text></g>
+      <path class="arr" d="M560 64 L584 64" marker-end="url(#ah0)"/>
+      <g class="c-c3"><rect x="588" y="44" width="80" height="40" rx="6" stroke-width=".8" stroke-dasharray="4 3"/><text class="tm" x="628" y="68" text-anchor="middle">new LLM</text></g>
+      <text class="ts" x="474" y="110">Changes the weights. For a</text><text class="ts" x="474" y="128">consistent format, tone or</text>
+      <text class="ts" x="474" y="146">behaviour, not for fresh facts.</text>
+    </g>
+    <text class="ts" x="16" y="190">You can combine them. OpenAI's guide says the levers "solve different things".</text>
+  </svg>
+  <figcaption><b>Compare what each one changes.</b> Options 1 and 2 change the prompt. Option 3 changes the model. OpenAI's accuracy guide places RAG on the "context" axis, which is about what the model knows. It places fine-tuning on the "LLM" axis, which is about how consistently the model behaves. Anthropic's rule of thumb from 2024 is that under about 200,000 tokens, you should try option 1 first.</figcaption>
+</figure>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>Big context windows have not made RAG obsolete</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026</div>
+  <ul>
+    <li><b>Where the name comes from.</b> Lewis et al. introduced "retrieval-augmented generation" in May 2020 (NeurIPS 2020). They combined the knowledge built into a model with a searchable index of Wikipedia. <a href="#src1">[1]</a></li>
+    <li><b>Cutoffs still exist.</b> Every current Claude model (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) lists a reliable knowledge cutoff of June 2026. Anything newer than that, and anything private, has to reach the model through the prompt. <a href="#src4">[4]</a></li>
+    <li><b>Windows are huge, but not free.</b> Those Claude models accept 1M tokens of context, which is how much text fits in one request. Still, Chroma's "Context Rot" study of 18 models (July 2025) found that performance "varies significantly as input length changes, even on simple tasks". You also pay for every token on every request. <a href="#src4">[4]</a> <a href="#src7">[7]</a></li>
+    <li><b>When to skip RAG.</b> Anthropic advised in September 2024 that if your knowledge base is under 200,000 tokens (about 500 pages), you can put all of it in the prompt. Prompt caching makes that cheaper. <a href="#src3">[3]</a></li>
+    <li><b>RAG adds its own risk.</b> OpenAI's accuracy guide says that RAG "introduce[s] a new axis we need to optimize against, which is retrieval". It also warns that too much irrelevant context "drowns out the real information and causes hallucinations". <a href="#src2">[2]</a></li>
+    <li><b>Citations are built in now.</b> Claude's Citations feature is generally available on every active model. It links each claim in the answer to the passage it came from. Lesson 7 covers it. <a href="#src6">[6]</a></li>
+  </ul>
+</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In three sentences, explain RAG to a teammate who has only used ChatGPT. Use the words retrieve, augment and generate. Say what happens ahead of time and what happens for each question. Then paste your answer to your teacher, Claude, for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="RAG means…"></textarea>
+<div class="task"><b>Practice (5 min):</b> Pick one real question a user could ask about your own app. Write down three things. First, which doc holds the answer. Second, the two or three sentences from that doc that a search should retrieve. Third, the prompt you would send, made of short instructions, those sentences, and then the question. Keep what you wrote, because you will measure it in tokens in lesson 2.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Four things to keep</h2>
+<ol class="takeaways">
+  <li>An LLM knows only its training data, up to a cutoff date. It has never seen your private docs, and when it lacks a fact it can guess with confidence.</li>
+  <li>RAG has three steps. <b>Retrieve</b> relevant passages, <b>augment</b> the prompt with them, and <b>generate</b> the answer from them, with citations.</li>
+  <li>RAG runs in two phases. <b>Indexing</b> happens ahead of time: load, chunk, embed and store. <b>Query time</b> happens for each question: embed, search, build the prompt and generate. <a href="#src8">[8]</a></li>
+  <li>RAG changes the prompt and never the model's weights. So a wrong answer usually points to a search or data problem.</li>
+</ol>
+<h3>Where each box is taught</h3>
+<figure>
+  <svg class="fig" viewBox="0 0 680 210" role="img" aria-label="Course map: the indexing row and the query row of a RAG app, with the lesson number that covers each box.">
+    <text class="th" x="12" y="24">Indexing (ahead of time)</text>
+    <a href="0005-indexing.html"><g class="c-c2" data-tip="Load your source documents: help pages, PDFs, wiki pages."><rect x="12" y="36" width="140" height="46" rx="6" stroke-width=".8"/><text class="tm" x="82" y="54" text-anchor="middle">Load docs</text><text class="tm" x="82" y="72" text-anchor="middle">lesson 5</text></g></a>
+    <path class="arr" d="M154 59 L182 59" marker-end="url(#ah0)"/>
+    <a href="0004-chunking.html"><g class="c-c2"><rect x="186" y="36" width="140" height="46" rx="6" stroke-width=".8"/><text class="tm" x="256" y="54" text-anchor="middle">Chunk</text><text class="tm" x="256" y="72" text-anchor="middle">lesson 4</text></g></a>
+    <path class="arr" d="M328 59 L356 59" marker-end="url(#ah0)"/>
+    <a href="0003-embeddings.html"><g class="c-c1"><rect x="360" y="36" width="140" height="46" rx="6" stroke-width=".8"/><text class="tm" x="430" y="54" text-anchor="middle">Embed</text><text class="tm" x="430" y="72" text-anchor="middle">lesson 3</text></g></a>
+    <path class="arr" d="M502 59 L530 59" marker-end="url(#ah0)"/>
+    <a href="0005-indexing.html"><g class="c-c1"><rect x="534" y="36" width="140" height="46" rx="6" stroke-width=".8"/><text class="tm" x="604" y="54" text-anchor="middle">Store in index</text><text class="tm" x="604" y="72" text-anchor="middle">lesson 5</text></g></a>
+    <text class="th" x="12" y="114">Query time (every question)</text>
+    <a href="0003-embeddings.html"><g class="c-c1"><rect x="12" y="126" width="140" height="46" rx="6" stroke-width=".8"/><text class="tm" x="82" y="144" text-anchor="middle">Embed question</text><text class="tm" x="82" y="162" text-anchor="middle">lesson 3</text></g></a>
+    <path class="arr" d="M154 149 L182 149" marker-end="url(#ah0)"/>
+    <a href="0006-retrieval.html"><g class="c-c1"><rect x="186" y="126" width="140" height="46" rx="6" stroke-width=".8"/><text class="tm" x="256" y="144" text-anchor="middle">Retrieve</text><text class="tm" x="256" y="162" text-anchor="middle">lesson 6</text></g></a>
+    <path class="arr" d="M328 149 L356 149" marker-end="url(#ah0)"/>
+    <a href="0007-reranking-and-prompt.html"><g class="c-c4"><rect x="360" y="126" width="140" height="46" rx="6" stroke-width=".8"/><text class="tm" x="430" y="144" text-anchor="middle">Rerank + prompt</text><text class="tm" x="430" y="162" text-anchor="middle">lesson 7</text></g></a>
+    <path class="arr" d="M502 149 L530 149" marker-end="url(#ah0)"/>
+    <a href="0009-build-in-nextjs.html"><g class="c-c3" data-tip="Generating the answer: the prompt in lesson 7, the code in lesson 9."><rect x="534" y="126" width="140" height="46" rx="6" stroke-width=".8"/><text class="tm" x="604" y="144" text-anchor="middle">LLM answers</text><text class="tm" x="604" y="162" text-anchor="middle">lessons 7, 9</text></g></a>
+    <text class="ts" x="12" y="196">Tokens size the chunks, the prompt and the bill (2). Evaluate (8), build (9), now (10).</text>
+  </svg>
+  <figcaption><b>Click a box to jump to its lesson.</b> Lesson 2 covers tokens, the unit used to measure chunks, prompts and prices.</figcaption>
+</figure>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>RAG</dt><dd>Retrieval-augmented generation. Your app searches your docs, adds the results to the prompt, and lets the LLM answer from them.</dd>
+  <dt>Knowledge cutoff</dt><dd>The date a model's training data ends.</dd>
+  <dt>Hallucination</dt><dd>A confident answer that is wrong or not backed by the given context.</dd>
+  <dt>Chunk</dt><dd>A short passage cut from a document. It is the unit that RAG searches for and pastes into the prompt.</dd>
+  <dt>Embedding</dt><dd>A list of numbers that captures what a piece of text means (lesson 3).</dd>
+  <dt>Vector index</dt><dd>A database built to quickly find the embeddings closest to a query's embedding.</dd>
+  <dt>Indexing</dt><dd>The phase that runs ahead of time: load, chunk, embed and store.</dd>
+  <dt>Query time</dt><dd>The phase that runs for each question: embed, search, build the prompt and generate.</dd>
+  <dt>Weights</dt><dd>The numbers inside a model that training sets. RAG never changes them.</dd>
+  <dt>Fine-tuning</dt><dd>Training a model further on examples, which changes its weights.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy" target="_blank" rel="noopener">OpenAI: Optimizing LLM Accuracy</a>. It explains when to use prompting, RAG or fine-tuning, with real case studies.</p>
+<details>
+  <summary><b>Go deeper:</b> what the 2020 paper actually built</summary>
+  <p>Lewis et al. called the model's built-in knowledge "parametric memory", because it lives in the model's parameters, which are its weights. They called the searchable index of Wikipedia "non-parametric memory". A pretrained neural retriever searched it. They compared two variants. RAG-Sequence uses the same retrieved passages for the whole answer. RAG-Token can use different passages for each token it writes. The paper reported state-of-the-art results on three open-domain question-answering tasks. It also found that the model wrote more specific and factual text than a model without retrieval.</p>
+  <p>Today, "RAG" usually means the application pattern in this lesson. Your code searches, your code builds the prompt, and an off-the-shelf LLM answers.</p>
+</details>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Explain augment simpler", "Show me a real RAG prompt", or "Quiz me on this tomorrow".</div>
+<div class="navrow"><a href="../roadmap.html">Course roadmap</a><a href="0002-tokens.html">Lesson 2: Tokens: how a model reads text</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b></p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<!-- Course list for the sidebar: <concept-slug>/course.js (window.COURSE). Remove this line for a standalone lesson; the sidebar then shows only this lesson's sections. -->
+<script src="../course.js"></script>
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. The walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+const DOCS = ['Billing FAQ', 'Export your notes', 'Reset your password'];
+const docY = i => 148 + i * 38, ckX = k => 208 + k * 36;
+
+chapter('1 · The problem');
+step(5, 'A user asks the Acme Notes help bot: "How do I export my notes to PDF?" Acme Notes is a made-up app that we use throughout the course.', (S, u) => {
+  add(S, u, 'q', box(16, 16, 300, 36, 'gray', 'How do I export my notes to PDF?', 'The user\'s question.'));
+});
+step(7, 'Without RAG, the question goes straight to an LLM, a large language model. The LLM learned from a huge amount of text, up to a cutoff date. It has never seen Acme\'s private help docs.', (S, u) => {
+  add(S, seg(u, 0, .4), 'qa', arrow(318, 34, 518, 36, [400, 34], [450, 36], 'The question is sent to the LLM on its own.'));
+  add(S, seg(u, 0, .4), 'qaL', text(418, 24, 'asks', 'ts'));
+  add(S, seg(u, .3, .7), 'llm', box(520, 16, 144, 40, 'c3', 'LLM', 'A large language model. It writes text from what it learned in training.'));
+  add(S, seg(u, .6, 1), 'llmSub', text(592, 70, 'trained up to its cutoff', 'ts', 'Its knowledge stops at its training cutoff. Private docs were never in it.'));
+  hl(S, seg(u, .3, 1), 'llm');
+});
+step(7, 'Because the LLM does not have the facts, it guesses. The guess sounds sure, but it may be wrong. A confident answer with nothing true behind it is called a hallucination.', (S, u) => {
+  add(S, seg(u, 0, .4), 'aa', arrow(520, 50, 318, 84, [440, 60], [380, 84], 'The LLM writes an answer from training alone.'));
+  add(S, seg(u, .3, .7), 'ans', box(16, 66, 300, 36, 'c3', 'Guess: "Try Settings > Export"', 'A made-up example of a plausible but wrong answer.', { dash: true }));
+  add(S, seg(u, .6, 1), 'note', text(16, 116, 'no source · may be wrong', 'ts', 'The user cannot check where this came from.', 'start'));
+  hl(S, seg(u, .3, 1), 'ans');
+});
+
+chapter('2 · Indexing, ahead of time');
+step(5, 'With RAG, work starts before any question arrives. First, your app loads the help-center docs.', (S, u) => {
+  add(S, seg(u, 0, .3), 'docsL', text(16, 136, 'Acme help-center docs', 'ts', null, 'start'));
+  DOCS.forEach((d, i) => add(S, seg(u, .1 + i * .2, .5 + i * .2), 'doc' + i, box(16, docY(i), 168, 30, 'c2', d, `Help doc "${d}". Made up for this course.`)));
+});
+step(6, 'Next, it splits each doc into chunks, which are short passages of text. Ideally, each chunk holds one idea.', (S, u) => {
+  add(S, seg(u, 0, .3), 'ckL', text(244, 136, 'chunks', 'ts'));
+  DOCS.forEach((d, i) => [0, 1].forEach(k => add(S, seg(u, .1 + i * .2 + k * .1, .4 + i * .2 + k * .1), `ck${i}${k}`,
+    box(ckX(k), docY(i) + 5, 28, 20, 'c2', null, `Chunk ${k + 1} of "${d}".`))));
+  DOCS.forEach((_, i) => add(S, seg(u, 0, .4), 'sp' + i, arrow(186, docY(i) + 15, 204, docY(i) + 15, [192, docY(i) + 15], [198, docY(i) + 15], 'splits')));
+  hl(S, seg(u, .2, 1), 'ck00', 'ck01', 'ck10', 'ck11', 'ck20', 'ck21');
+});
+step(7, 'Each chunk is passed to an embedding model, which turns it into an embedding. An embedding, also called a vector, is a long list of numbers that stands for what the chunk means.', (S, u) => {
+  DOCS.forEach((_, i) => [0, 1].forEach(k => mv(S, seg(u, .1 + i * .15, .5 + i * .15), `ck${i}${k}`, { c: 'c1' })));
+  mv(S, seg(u, 0, .5), 'ckL', { s: 'embeddings' });
+  add(S, seg(u, .5, .9), 'vec', text(16, 270, 'each → [0.02, −0.31, 0.77, …]', 'mono-t', 'One embedding. These numbers are made up. Real ones have hundreds to thousands of numbers.', 'start'));
+  hl(S, seg(u, .1, 1), 'ck00', 'ck01', 'ck10', 'ck11', 'ck20', 'ck21');
+});
+step(6, 'The embeddings are saved in a vector index, a database built to find the closest vectors quickly. That finishes indexing. You run it again when the docs change, or when you change how you chunk or embed them.', (S, u) => {
+  add(S, seg(u, 0, .4), 'idx', box(16, 290, 290, 40, 'c1', 'Vector index', 'Stores every chunk\'s embedding with its text. Postgres with pgvector is one example.'));
+  add(S, seg(u, .3, .7), 'st', arrow(244, 256, 244, 288, [244, 266], [244, 278], 'Each embedding is saved with its chunk text.'));
+  add(S, seg(u, .3, .7), 'stL', text(256, 276, 'stores', 'ts', null, 'start'));
+  hl(S, seg(u, .3, 1), 'idx');
+});
+
+chapter('3 · Answering a question');
+step(6, 'Now the question arrives. The app embeds it with the same embedding model, so the question\'s vector can be compared directly with the chunk vectors.', (S, u) => {
+  fly(S, seg(u, 0, .45), 'f1', [166, 52], [447, 290], 'var(--c1-stroke)');
+  add(S, seg(u, .4, .8), 'qv', box(372, 290, 150, 40, 'c1', 'question vector', 'The question\'s embedding. It must come from the same model as the chunks.'));
+  add(S, seg(u, .6, 1), 'qvL', text(447, 344, 'same embedding model', 'ts'));
+  hl(S, seg(u, .4, 1), 'qv');
+});
+step(7, 'Retrieve: the index finds the chunks whose vectors are closest to the question\'s vector, which means closest in meaning. Chunk 2 of "Export your notes" comes out on top.', (S, u) => {
+  add(S, seg(u, 0, .35), 'srch', arrow(370, 310, 308, 310, [350, 310], [330, 310], 'The question vector is compared with the stored vectors.'));
+  add(S, seg(u, 0, .35), 'srchL', text(339, 298, 'searches', 'ts'));
+  fly(S, seg(u, .3, .65), 'f2', [300, 300], [258, 201], 'var(--c1-stroke)');
+  hl(S, seg(u, .3, 1), 'idx'); hl(S, seg(u, .6, 1), 'ck11');
+});
+step(8, 'Augment: your code builds a new prompt. The prompt holds short instructions, the retrieved chunk, and the question.', (S, u) => {
+  add(S, seg(u, 0, .25), 'panel', box(350, 110, 314, 140, 'frame', null, 'The prompt your code sends to the LLM. Its text is shown in full.'));
+  add(S, seg(u, 0, .25), 'pT', text(362, 126, 'Prompt sent to the LLM', 'ts', null, 'start'));
+  add(S, seg(u, .15, .4), 'pI', text(362, 146, 'Answer from the context. Cite it.', 'tm', 'Instructions: use the context, and name the doc you used.', 'start'));
+  fly(S, seg(u, .25, .6), 'f3', [258, 201], [507, 182], 'var(--c4-stroke)');
+  add(S, seg(u, .55, .8), 'ctx', box(362, 158, 290, 48, 'c4', null, 'The retrieved chunk, pasted in as context. Its doc title travels with it.'));
+  add(S, seg(u, .55, .8), 'ctx1', text(372, 172, '[Export your notes · chunk 2]', 'ts', null, 'start'));
+  add(S, seg(u, .55, .8), 'ctx2', text(372, 192, '"Choose File > Export > PDF."', 'tm', null, 'start'));
+  add(S, seg(u, .75, 1), 'pQ', text(362, 228, 'Q: How do I export my notes to PDF?', 'tm', 'The user\'s question, unchanged.', 'start'));
+  hl(S, seg(u, .55, 1), 'ctx');
+});
+step(8, 'Generate: the LLM reads the whole prompt and writes the answer from the chunk. It names the doc it used, so the user can check it.', (S, u) => {
+  del(S, seg(u, 0, .2), 'llmSub');
+  add(S, seg(u, 0, .35), 'rd', arrow(600, 108, 600, 58, [600, 90], [600, 72], 'The LLM reads the full prompt.'));
+  add(S, seg(u, 0, .35), 'rdL', text(610, 84, 'reads', 'ts', null, 'start'));
+  fly(S, seg(u, .35, .7), 'f4', [520, 50], [318, 84], 'var(--c3-stroke)');
+  mv(S, seg(u, .6, .8), 'ans', { l1: 'Choose File > Export > PDF. [1]', dash: false, tip: 'The answer, written from the retrieved chunk.' });
+  mv(S, seg(u, .7, .9), 'note', { s: '[1] Export your notes · the source it used', tip: 'The citation. The user can open this doc to check.' });
+  hl(S, seg(u, .6, 1), 'ans');
+});
+step(7, 'That is all of RAG. Indexing runs ahead of time, and retrieve, augment and generate run for every question. The model itself never changed.', (S, u) => {
+  add(S, seg(u, 0, .4), 'r1', text(16, 368, 'Indexing: ahead of time', 'th', 'Runs when docs change, or when you change the chunking or the embedding model.', 'start'));
+  add(S, seg(u, 0, .4), 'r1b', text(16, 388, 'load → chunk → embed → store', 'ts', null, 'start'));
+  add(S, seg(u, .3, .7), 'r2', text(350, 368, 'Query time: every question', 'th', 'Runs once per question.', 'start'));
+  add(S, seg(u, .3, .7), 'r2b', text(350, 388, 'embed → search → build prompt → generate', 'ts', null, 'start'));
+  hl(S, seg(u, 0, .5), 'idx'); hl(S, seg(u, .5, 1), 'llm');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. The explorer: retrieval on/off, doc missing ================= */
+(() => {
+  const svg = $('#exSvg'), out = $('#exOut'), bR = $('#tglRet'), bD = $('#tglDoc');
+  let ret = true, docIn = true;
+  // Token counts: tiktoken 0.14.0, o200k_base, run 13 Dec 2026, for exactly these strings.
+  const CHUNKS = {
+    exp2: { doc: 'Export your notes', n: 2, t: 'To save a note as a PDF, open the note and choose File > Export > PDF. Your PDF keeps headings, lists and images.', tok: 28 },
+    exp1: { doc: 'Export your notes', n: 1, t: 'You can export a single note or a whole notebook.', tok: 11 },
+    bill: { doc: 'Billing FAQ', n: 1, t: 'The Pro plan adds unlimited notebooks and priority support.', tok: 10 },
+    reset: { doc: 'Reset your password', n: 1, t: 'Click "Forgot password" on the sign-in page to get a reset link.', tok: 16 },
+  };
+  const INSTR = { t: 'Answer the question using only the context below. Cite the source title. If the answer is not in the context, say you don\'t know.', tok: 28 };
+  const Q = { t: 'How do I export my notes to PDF?', tok: 9 };
+  const wrap = (s, n) => { const w = s.split(' '), L = []; let cur = '';
+    w.forEach(x => { if ((cur + ' ' + x).trim().length > n) { L.push(cur); cur = x; } else cur = (cur + ' ' + x).trim(); }); if (cur) L.push(cur); return L; };
+  const T = (x, y, s, c = 'ts', a = 'start') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${esc(s)}</text>`;
+  function render() {
+    const hits = !ret ? [] : docIn ? ['exp2', 'exp1'] : ['bill', 'reset'];
+    let h = '';
+    // left: the index
+    h += `<g data-tip="The vector index: every chunk's embedding, stored ahead of time."><rect x="10" y="20" width="180" height="236" rx="6" fill="var(--c1-fill)" stroke="var(--c1-stroke)" stroke-width=".8"/>${T(20, 40, 'Vector index', 'th')}</g>`;
+    const rows = [['Billing FAQ', ['bill']], ['Export your notes', ['exp1', 'exp2']], ['Reset your password', ['reset']]];
+    rows.forEach(([d, ids], i) => { const y = 56 + i * 64, gone = d === 'Export your notes' && !docIn;
+      h += `<g data-tip="${esc(gone ? 'This doc is not in the index, so search can never return it.' : 'Help doc "' + d + '" (made up). Its chunks are in the index.')}" opacity="${gone ? .5 : 1}">` +
+        `<rect x="22" y="${y}" width="156" height="50" rx="5" fill="var(--c2-fill)" stroke="var(--c2-stroke)" stroke-width=".8"${gone ? ' stroke-dasharray="4 3"' : ''}/>` +
+        T(32, y + 20, d, 'tm') + T(32, y + 39, gone ? 'not indexed' : ids.length + (ids.length > 1 ? ' chunks' : ' chunk')) + '</g>';
+      ids.forEach(id => { const r = hits.indexOf(id); if (r >= 0) h += `<g data-tip="Search result #${r + 1}: chunk ${CHUNKS[id].n} of ${esc(CHUNKS[id].doc)}."><rect x="${136 - (ids.length > 1 && r === 0 ? 40 : 0)}" y="${y + 27}" width="34" height="18" rx="4" fill="var(--c4-fill)" stroke="var(--c4-stroke)"/>${T(153 - (ids.length > 1 && r === 0 ? 40 : 0), y + 40, '#' + (r + 1), 'ts', 'middle')}</g>`; });
+    });
+    // arrow index -> prompt
+    h += `<path class="arr" d="M192 140 L210 140" marker-end="url(#ah0)" ${ret ? '' : 'stroke-dasharray="3 4" opacity=".4"'}/>` + T(100, 248, ret ? 'search returns the top 2' : 'retrieval is off', 'ts', 'middle');
+    // middle: the prompt
+    const panelAt = h.length; h += T(224, 40, 'Prompt sent to the LLM', 'th');
+    let y = 54, tok = Q.tok;
+    const part = (head, lines, cls, tip, tk) => { const hh = (lines.length + 1) * 16 + 10;
+      h += `<g data-tip="${esc(tip)}"><rect x="224" y="${y}" width="256" height="${hh}" rx="5" fill="var(--${cls}-fill)" stroke="var(--${cls}-stroke)" stroke-width=".8"/>` +
+        T(232, y + 17, head, 'tm') + T(474, y + 17, tk + ' tokens', 'ts', 'end') + lines.map((l, k) => T(232, y + 33 + k * 16, l, 'ts')).join('') + '</g>'; y += hh + 6; };
+    if (ret) { tok += INSTR.tok; part('Instructions', wrap(INSTR.t, 35), 'gray', 'Instructions: tell the LLM to use only the context, cite it, and admit when the answer is missing.', INSTR.tok); }
+    hits.forEach((id, r) => { const c = CHUNKS[id]; tok += c.tok; part(`#${r + 1} ${c.doc}`, wrap(c.t, 35), 'c4', `Retrieved chunk ${r + 1}: added to the prompt as context.`, c.tok); });
+    part('Question', wrap(Q.t, 35), 'gray', 'The user\'s question.', Q.tok);
+    h += T(224, y + 12, `≈ ${tok} tokens of text`, 'ts');
+    h = h.slice(0, panelAt) + `<rect x="214" y="20" width="276" height="${y + 2}" rx="6" fill="none" stroke="var(--border-strong)" data-tip="Everything the LLM will read. Only this column changes between the cases."/>` + h.slice(panelAt);
+    // arrow prompt -> LLM -> answer
+    h += `<path class="arr" d="M492 60 L520 60" marker-end="url(#ah0)"/>` + T(506, 50, 'reads', 'ts', 'middle');
+    h += `<g data-tip="The same LLM in every case. Nothing inside it changes."><rect x="524" y="36" width="146" height="44" rx="6" fill="var(--c3-fill)" stroke="var(--c3-stroke)" stroke-width=".8"/>${T(597, 63, 'LLM', 'tm', 'middle')}</g>`;
+    h += `<path class="arr" d="M597 82 L597 104" marker-end="url(#ah0)"/>` + T(605, 97, 'writes', 'ts');
+    const A = !ret ? { t: 'You can usually export notes from the Settings menu, then choose PDF.', s: 'No source: a guess', tip: 'An invented example of a plausible guess. Nothing backs it.' }
+      : docIn ? { t: 'Open the note and choose File > Export > PDF.', s: 'Cites: Export your notes', tip: 'Written from retrieved chunk #1, and it names that doc.' }
+      : { t: 'The help docs I was given do not say how to export to PDF.', s: 'Says it does not know', tip: 'The instructions allowed it to say "I don\'t know", so it does not guess. Without that instruction, it might.' };
+    const st = !ret ? 'bad' : docIn ? 'good' : 'muted';
+    h += `<g data-tip="${esc(A.tip)}"><rect x="524" y="108" width="146" height="150" rx="6" fill="var(--c3-fill)" stroke="var(--${st === 'muted' ? 'border-strong' : st})" stroke-width="1.4"${ret ? '' : ' stroke-dasharray="4 3"'}/>` +
+      wrap(A.t, 17).map((l, k) => T(534, 130 + k * 18, l, 'tm')).join('') +
+      T(534, 246, A.s, 'ts') + '</g>';
+    svg.innerHTML = `<defs><marker id="ah0x" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>` + h.replace(/url\(#ah0\)/g, 'url(#ah0x)');
+    bR.textContent = 'Retrieval: ' + (ret ? 'on' : 'off'); bR.setAttribute('aria-pressed', ret);
+    bD.textContent = docIn ? 'Remove the Export doc' : 'Restore the Export doc'; bD.setAttribute('aria-pressed', !docIn);
+    out.textContent = `Retrieval ${ret ? 'on' : 'off'} · Export doc ${docIn ? 'indexed' : 'missing'} · prompt ≈ ${tok} tokens · answer: ${A.s.toLowerCase()}` +
+      (!ret ? '. The LLM saw only the question.' : docIn ? '. The answer comes from chunk #1.' : '. Search still returned 2 chunks, but neither one answers the question.');
+  }
+  bR.onclick = () => { ret = !ret; render(); };
+  bD.onclick = () => { docIn = !docIn; render(); };
+  $('#resetEx').onclick = () => { ret = true; docIn = true; render(); };
+  render();
+})();
+
+/* ================= 6. Quiz ================= */
+const QUIZ = [
+  { q: 'Without RAG, why does the LLM guess when asked how to export Acme notes to PDF?', a: ['It never saw Acme\'s private docs, so it fills the gap', 'Its context window is too small to hold the whole question', 'It refuses to answer questions about private apps'], c: 0,
+    why: ['Right. The docs were never in its training data, so it writes what sounds likely. That is how hallucinations happen.', 'The question is 9 tokens. Windows today hold up to about a million tokens.', 'It did answer. The problem is that it answered with a confident guess.'] },
+  { q: 'Acme publishes a new doc, "Share a notebook", today. What must happen before the RAG bot can answer from it?', a: ['The LLM is retrained on the new document', 'Wait for the next model and its new cutoff', 'The doc is chunked, embedded and stored'], c: 2,
+    why: ['RAG never retrains the model. That would be fine-tuning, and it is not needed here.', 'RAG exists so you do not have to wait for a new model. You only update the index.', 'Right. The indexing phase must run for the new doc. Then search can find it.'] },
+  { q: 'The bot says "I don\'t know" about PDF export, yet the doc exists in your CMS. What do you check first?', a: ['Whether a bigger, newer LLM would fix it', 'Whether the doc was indexed and retrieved', 'Whether the user needs to reword the question'], c: 1,
+    why: ['The model only sees the prompt. Even a better model cannot answer from a chunk that never reached it.', 'Right. Look at what search returned. If the Export chunk is not in the prompt, the fix is in indexing or search.', 'That might help later. First, check that the right chunk exists in the index at all.'] },
+  { q: 'Which of these changes the model\'s weights?', a: ['Adding retrieved chunks to the prompt', 'Fine-tuning on example conversations', 'Storing a new doc in the vector index'], c: 1,
+    why: ['This changes only the prompt for one request. The weights stay the same.', 'Right. Fine-tuning trains the model further, so its weights change.', 'This changes your index, which lives outside the model.'] },
+  { q: 'Your whole help center is about 60,000 tokens and rarely changes. Following Anthropic\'s 2024 advice, what is a fair first try?', a: ['Fine-tune a model on all of the help pages', 'Build a full RAG pipeline from day one', 'Put all of it in the prompt, with caching'], c: 2,
+    why: ['Fine-tuning is for consistent behaviour. It is not the first tool to reach for when adding facts.', 'RAG works, but it adds a search step you must tune. For a small set of docs there is a simpler option.', 'Right. Anthropic says that under about 200,000 tokens you can skip RAG, and prompt caching cuts the cost.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. Sources (only pages opened) and simplifications ================= */
+const SOURCES = [
+  ['Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", arXiv 2005.11401 (v1 22 May 2020, v4 12 Apr 2021; NeurIPS 2020)', 'https://arxiv.org/abs/2005.11401'],
+  ['OpenAI, "Optimizing LLM Accuracy" guide (no date shown; opened 13 Dec 2026)', 'https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy'],
+  ['Anthropic, "Introducing Contextual Retrieval" (19 Sep 2024): the under-200K-tokens advice', 'https://www.anthropic.com/news/contextual-retrieval'],
+  ['Claude Docs, "Models overview": knowledge cutoffs and context windows (no date shown; opened 13 Dec 2026)', 'https://platform.claude.com/docs/en/about-claude/models/overview'],
+  ['Claude Docs, "Reduce hallucinations" (no date shown; opened 13 Dec 2026)', 'https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations'],
+  ['Claude Docs, "Citations" (no date shown; opened 13 Dec 2026)', 'https://platform.claude.com/docs/en/build-with-claude/citations'],
+  ['Hong, Troynikov, Huber, "Context Rot", Chroma Research (14 Jul 2025)', 'https://www.trychroma.com/research/context-rot'],
+  ['LlamaIndex docs, "Ingestion Pipeline": chunk, add metadata, embed, store (no date shown; opened 13 Dec 2026)', 'https://developers.llamaindex.ai/python/framework/module_guides/loading/ingestion_pipeline/'],
+  ['openai/tiktoken (v0.14.0, run locally 13 Dec 2026 with o200k_base): token counts in the explorer', 'https://github.com/openai/tiktoken'],
+];
+const SIMPLIFICATIONS = [
+  'Acme Notes, its help docs, the chunk texts and every answer shown are made up. The explorer\'s answers illustrate typical behaviour. They are not real model output.',
+  'The embedding numbers are made up. Real embeddings have hundreds to thousands of numbers each.',
+  'Each doc is shown as two chunks, and search returns one or two. Real apps often retrieve more, then rerank (lesson 7).',
+  'Real pipelines also parse files and attach metadata (title, section, URL) to each chunk. Lessons 4 and 5 cover that.',
+  'Token counts use OpenAI\'s o200k_base tokenizer on the text shown. A real request adds formatting tokens, and Claude\'s tokenizer counts differently (lesson 2).',
+  'The 2020 paper built a research model. Today "RAG" usually means the app pattern in this lesson: your code searches and builds the prompt, and an off-the-shelf LLM answers.',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>Indexing: how vector search stays fast (RAG fundamentals)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+
+/* lesson-specific */
+/* walkthrough: graph links and search moves (styled by their tooltip prefix; the engine stays untouched) */
+#wt path.arr[data-tip^="Link"]{marker-end:none;stroke-width:1.2}
+#wt path.arr[data-tip^="Compare"]{marker-end:none;stroke-dasharray:3 4;stroke-width:1}
+#wt path.arr[data-tip^="Same vector"]{marker-end:none;stroke-dasharray:2 4;stroke-width:1}
+#wt path.arr[data-tip^="Search"]{stroke:var(--text);stroke-width:2.4}
+#wt path.arr[data-tip^="New link"]{marker-end:none;stroke:var(--hl);stroke-width:2}
+/* explorer */
+#exSvg{cursor:crosshair}
+.exlegend{display:flex;flex-wrap:wrap;gap:4px 16px;font:400 14px var(--sans);color:var(--text2);margin-top:6px}
+.exlegend span{display:inline-flex;align-items:center;gap:6px}
+.exlegend i{display:inline-block;width:12px;height:12px;border-radius:50%}
+.lg-dot{background:var(--c1-stroke);opacity:.55}
+.lg-ring{border:1.5px solid var(--c1-stroke)}
+.lg-vis{background:var(--text)}
+.lg-res{background:var(--c4-stroke)}
+.lg-true{border:1.5px dashed var(--text)}
+.lg-path{border-radius:0!important;height:3px!important;width:18px!important;background:var(--text)}
+details.deeper{margin-top:22px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px 0}
+details.deeper summary{font:700 17px var(--sans);cursor:pointer}
+details.deeper p{font-size:18px}
+pre.code{background:var(--surface);padding:12px 14px;overflow-x:auto;font:400 14px/1.5 var(--mono)}
+pre.code code{background:none;padding:0;font-size:inherit}
+
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>Indexing: how vector search stays fast</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 5 of 10</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~16 min</span>
+  <span class="tag">Needs: lessons 3 and 4</span>
+  <span class="tag">pgvector 1.0.0</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> say what "indexing" means in a RAG app (both meanings), explain how an HNSW index finds near vectors without checking them all, and pick the pgvector settings that trade speed for recall.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>What is indexing, how does it work, and why do we need it?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 262" role="img" aria-label="Meaning one: the indexing pipeline turns docs into clean text, chunks and vectors, and stores them in Postgres. Meaning two: the index structure inside the database finds the vectors nearest to a question's vector without checking every row.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <text class="th" x="10" y="20">1. The indexing pipeline (runs ahead of time)</text>
+    <g class="c-c2" data-tip="Your source documents, for example the Acme Notes help-center pages."><rect x="10" y="36" width="96" height="44" rx="8" stroke-width=".8"/><text class="tm" x="58" y="54" text-anchor="middle">Acme Notes</text><text class="tm" x="58" y="70" text-anchor="middle">help docs</text></g>
+    <path class="arr" d="M108 58 L138 58" marker-end="url(#ah0)"/><text class="ts" x="123" y="49" text-anchor="middle">parse</text>
+    <g class="c-c2" data-tip="Parsing pulls plain text and useful metadata (title, URL, section) out of HTML, PDF or Markdown."><rect x="140" y="36" width="96" height="44" rx="8" stroke-width=".8"/><text class="tm" x="188" y="62" text-anchor="middle">clean text</text></g>
+    <path class="arr" d="M238 58 L268 58" marker-end="url(#ah0)"/><text class="ts" x="253" y="49" text-anchor="middle">chunk</text>
+    <g class="c-c2" data-tip="Chunking cuts the text into small passages (lesson 4). Each chunk keeps its metadata."><rect x="270" y="36" width="96" height="44" rx="8" stroke-width=".8"/><text class="tm" x="318" y="62" text-anchor="middle">chunks</text></g>
+    <path class="arr" d="M368 58 L398 58" marker-end="url(#ah0)"/><text class="ts" x="383" y="49" text-anchor="middle">embed</text>
+    <g class="c-c1" data-tip="An embedding model turns each chunk into a vector (lesson 3)."><rect x="400" y="36" width="96" height="44" rx="8" stroke-width=".8"/><text class="tm" x="448" y="62" text-anchor="middle">vectors</text></g>
+    <path class="arr" d="M498 58 L524 58" marker-end="url(#ah0)"/><text class="ts" x="511" y="49" text-anchor="middle">store</text>
+    <rect class="frame" x="514" y="28" width="160" height="186" rx="8" data-tip="Your database. Here Postgres with the pgvector extension."/>
+    <text class="ts" x="594" y="206" text-anchor="middle">Postgres + pgvector</text>
+    <g class="c-gray" data-tip="One row per chunk: the chunk text, its metadata and its vector."><rect x="526" y="38" width="136" height="44" rx="8" stroke-width=".8"/><text class="tm" x="594" y="55" text-anchor="middle">rows: text,</text><text class="tm" x="594" y="71" text-anchor="middle">metadata, vector</text></g>
+    <path class="arr" d="M594 84 L594 120" marker-end="url(#ah0)"/><text class="ts" x="600" y="106">builds</text>
+    <g class="c-c1" data-tip="The index: a data structure built from the stored vectors. It lets a search look at only a small part of them."><rect x="526" y="122" width="136" height="56" rx="8" stroke-width=".8"/><text class="tm" x="594" y="143" text-anchor="middle">HNSW index</text><text class="tm" x="594" y="160" text-anchor="middle">(a graph)</text></g>
+    <text class="th" x="10" y="124">2. The index structure (used at question time)</text>
+    <g class="c-gray" data-tip="The user's question."><rect x="10" y="140" width="136" height="44" rx="8" stroke-width=".8"/><text class="tm" x="78" y="157" text-anchor="middle">"How do I export</text><text class="tm" x="78" y="173" text-anchor="middle">my notes to PDF?"</text></g>
+    <path class="arr" d="M148 162 L196 162" marker-end="url(#ah0)"/><text class="ts" x="172" y="153" text-anchor="middle">embed</text>
+    <g class="c-c1" data-tip="The question as a vector, made with the same embedding model as the chunks."><rect x="198" y="140" width="104" height="44" rx="8" stroke-width=".8"/><text class="tm" x="250" y="162" text-anchor="middle">query vector</text></g>
+    <path class="arr" d="M304 158 L522 152" marker-end="url(#ah0)"/><text class="ts" x="412" y="146" text-anchor="middle">search the index</text>
+    <path class="arr" d="M540 180 C520 232, 470 236, 446 236" marker-end="url(#ah0)"/><text class="ts" x="500" y="252" text-anchor="middle">finds nearest, fast</text>
+    <g class="c-c4" data-tip="The chunks whose vectors are nearest the query. They go into the prompt in later steps."><rect x="330" y="216" width="114" height="40" rx="8" stroke-width=".8"/><text class="tm" x="387" y="236" text-anchor="middle">top-k chunks</text></g>
+  </svg>
+  <figcaption><b>"Indexing" means two things.</b> The top row is the pipeline that turns your docs into stored vectors. The teal box on the right is the index, a structure that finds the nearest vectors without reading every row.</figcaption>
+</figure>
+<p class="answer">In a RAG app, "indexing" means two connected things. The indexing pipeline turns your documents into vectors and stores them. The vector index is a structure the database builds from those vectors so it can find the nearest ones quickly. You need the index because without it, every question is compared with every stored chunk, and that gets slower as your docs grow.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>Motorway, main road, side street</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>An index is a set of shortcuts between your vectors, built once ahead of time, so that each search can skip almost all of them and still end up near the right ones.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>To find a house in another city, you do not knock on every door. You take the motorway to the right city, main roads to the right area, then side streets to the house. HNSW, a widely used vector index, builds the same kind of road system between your vectors.</p><p class="breaks">Where the analogy breaks: nobody plans these roads. Each vector is given a random "road level", and its links simply go to vectors near it. The search can also stop next door to the right house, which is close but not always the closest.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><div><p>The <span class="term" data-tip="The ingestion or indexing pipeline: load, parse, chunk, embed and store. It runs ahead of time and again when docs change.">indexing pipeline</span> prepares your data before any question arrives. It loads your docs, parses them into clean text, cuts the text into chunks, embeds each chunk, and stores each chunk's text, metadata and vector. Tools like LlamaIndex can hash each chunk, so when you rerun the pipeline it only re-embeds the chunks that changed.</p><p>The <span class="term" data-tip="A vector index is a data structure built from stored vectors. It makes nearest-vector search fast by looking at only part of them.">vector index</span> is what makes search fast at question time. It is a data structure the database builds from those stored vectors. Without one, the database runs exact <span class="term" data-tip="k-nearest-neighbour search: find the k stored vectors closest to the query vector.">k-nearest-neighbour (kNN)</span> search. It compares the query with every vector, so the work grows with the number of vectors. An <span class="term" data-tip="Approximate nearest neighbour search. It finds vectors that are very likely the nearest, much faster, but it can miss some.">approximate nearest neighbour (ANN)</span> index checks only a small part of the vectors instead. That makes it much faster, but it can sometimes miss one of the true nearest vectors, so it gives up a little <span class="term" data-tip="Recall: the share of the true nearest vectors that the search actually returns. 1.0 means none were missed.">recall</span> in return for a large gain in speed. A widely used ANN index, and one of pgvector's two index types, is <span class="term" data-tip="Hierarchical Navigable Small World: a layered graph of links between nearby vectors (Malkov and Yashunin, 2016).">HNSW</span>.</p></div></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>Build an HNSW graph, then search it</h2>
+<p>Press <b>Play</b>. The animation stops after each step so you can read. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. Teal dots are stored chunk vectors, and the grey <b>Q</b> is the question's vector.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 362" role="img" aria-label="Animated walkthrough: exact search compares the query with every vector; HNSW builds a layered graph of links and searches it from the top layer down, checking only some vectors."><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Turn up ef_search and watch recall and cost rise</h2>
+<p>This is a real HNSW index, built in your browser over 40 chunk vectors from five help-center topics. It returns the top 3. Dashed rings mark the true 3 nearest (exact search). Click anywhere on the map to move the question.</p>
+<p class="predict"><b>Predict first:</b> ef_search is 3 and the search found only 2 of the 3 true nearest. If you raise ef_search to 8, will recall go up? And will the number of distance checks go up or down? Decide, then move the slider.</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 392" role="img" aria-label="A map of 40 vectors with HNSW links. The search path, the vectors it checked, the results and the true nearest vectors are drawn. A side panel shows distance checks and recall."></svg>
+  <div class="controls">
+    <label data-tip="ef_search is how many candidates the search keeps in its list on layer 0. Bigger means more checks and fewer misses.">ef_search <input type="range" id="efS" min="1" max="20" step="1" value="3"> <span class="readout" id="efOut">3</span></label>
+    <label data-tip="M is how many links each vector gets per layer (layer 0 allows 2·M). It also sets how many vectors reach the upper layers.">M <input type="range" id="mS" min="3" max="8" step="1" value="3"> <span class="readout" id="mOut">3</span></label>
+    <button id="nextQ" data-tip="Move the question to another example spot. You can also click the map.">Next example question</button>
+  </div>
+  <div class="exlegend" aria-hidden="true">
+    <span><i class="lg-dot"></i> stored vector</span><span><i class="lg-ring"></i> also on a higher layer</span><span><i class="lg-vis"></i> checked on layer 0</span><span><i class="lg-res"></i> returned</span><span><i class="lg-true"></i> true nearest</span><span><i class="lg-path"></i> path on upper layers</span>
+  </div>
+  <figcaption id="exCap"><b>Watch the dashed rings.</b> A dashed ring with no rose dot inside is a true neighbour the search missed.</figcaption>
+</figure>
+<p>Two things to notice. First, when ef_search is below 3 you get fewer than 3 results, because the candidate list only holds ef_search vectors. That is how plain HNSW behaves, as in this demo. pgvector 1.0 turns on iterative scans by default, so it keeps scanning until your LIMIT is filled, up to <code>hnsw.max_scan_tuples</code>. Second, as ef_search grows, the number of checks climbs toward 40, and you end up paying almost the cost of exact search. On 40 vectors the saving is small. On a million it is huge, because the walk grows far more slowly than the number of vectors.</p>
+
+<!-- 5. MIX-UP -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>An index makes search faster, not more accurate</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>"Adding an index improves my results. It stores the best answers, ready to hand back."</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true">
+      <g fill="var(--c1-stroke)"><circle cx="40" cy="70" r="6"/><circle cx="90" cy="40" r="6"/><circle cx="150" cy="80" r="6"/><circle cx="200" cy="40" r="6"/><circle cx="250" cy="75" r="6"/></g>
+      <g fill="none" stroke="var(--bad)" stroke-width="2"><circle cx="200" cy="40" r="11"/><circle cx="250" cy="75" r="11"/><circle cx="150" cy="80" r="11"/></g>
+      <rect x="214" y="92" width="22" height="22" rx="4" fill="var(--gray-fill)" stroke="var(--gray-stroke)"/><text class="tm" x="225" y="107" text-anchor="middle">Q</text>
+      <text class="ts" x="10" y="18">index = same top 3, always</text>
+    </svg></div>
+  <div class="side right"><h3>Better picture</h3><p>Exact search (no index) has perfect recall. An ANN index checks fewer vectors and can miss one. You tune how often.</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true">
+      <g fill="var(--c1-stroke)"><circle cx="40" cy="70" r="6"/><circle cx="90" cy="40" r="6"/><circle cx="150" cy="80" r="6"/><circle cx="200" cy="40" r="6"/><circle cx="250" cy="75" r="6"/></g>
+      <g fill="none" stroke="var(--good)" stroke-width="2"><circle cx="200" cy="40" r="11"/><circle cx="250" cy="75" r="11"/></g>
+      <circle cx="150" cy="80" r="11" fill="none" stroke="var(--good)" stroke-width="2" stroke-dasharray="3 3"/>
+      <rect x="214" y="92" width="22" height="22" rx="4" fill="var(--gray-fill)" stroke="var(--gray-stroke)"/><text class="tm" x="225" y="107" text-anchor="middle">Q</text>
+      <text class="ts" x="10" y="18">index found 2 of the true 3 (dashed = missed)</text>
+    </svg></div>
+</div>
+<p>The pgvector docs say this directly. By default pgvector runs exact search, which has perfect recall. Adding an approximate index "trades some recall for speed", so your results can change after you add one. The index never holds answers. It holds a search structure built from your vectors, either links (HNSW) or groups (IVFFlat), that leads the search to the right rows.</p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>In pgvector 1.0 you choose HNSW or IVFFlat</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 196" role="img" aria-label="Three index shapes side by side: HNSW links vectors in layers; IVFFlat groups vectors into lists and searches the closest few lists; an inverted index maps each word to the chunks that contain it.">
+    <text class="th" x="16" y="22">HNSW</text><text class="ts" x="16" y="40">a layered graph of links</text>
+    <g stroke="var(--muted)" stroke-width="1" fill="none"><path d="M40 80 L90 64 L150 86 L190 70"/><path d="M40 140 L70 120 L100 150 L130 125 L160 150 L190 128"/><path d="M40 80 L40 140" stroke-dasharray="2 3"/><path d="M90 64 L100 150" stroke-dasharray="2 3"/><path d="M190 70 L190 128" stroke-dasharray="2 3"/></g>
+    <g fill="var(--c1-stroke)"><circle cx="40" cy="80" r="5"/><circle cx="90" cy="64" r="5"/><circle cx="150" cy="86" r="5"/><circle cx="190" cy="70" r="5"/><circle cx="40" cy="140" r="5"/><circle cx="70" cy="120" r="5"/><circle cx="100" cy="150" r="5"/><circle cx="130" cy="125" r="5"/><circle cx="160" cy="150" r="5"/><circle cx="190" cy="128" r="5"/></g>
+    <text class="ts" x="16" y="180">knobs: m, ef_construction, ef_search</text>
+    <text class="th" x="242" y="22">IVFFlat</text><text class="ts" x="242" y="40">lists (cells); search a few</text>
+    <g fill="none" stroke="var(--border-strong)"><path d="M242 56 H442 V160 H242 Z"/><path d="M330 56 L320 160"/><path d="M242 110 L325 104 L442 112"/><path d="M390 56 L380 108"/></g>
+    <rect x="325" y="56" width="117" height="54" fill="var(--c1-fill)" opacity=".7"/>
+    <g fill="var(--c1-stroke)"><circle cx="270" cy="80" r="4"/><circle cx="300" cy="72" r="4"/><circle cx="280" cy="135" r="4"/><circle cx="305" cy="145" r="4"/><circle cx="350" cy="80" r="4"/><circle cx="365" cy="95" r="4"/><circle cx="410" cy="75" r="4"/><circle cx="425" cy="95" r="4"/><circle cx="350" cy="140" r="4"/><circle cx="410" cy="140" r="4"/></g>
+    <rect x="379" y="78" width="12" height="12" rx="2" fill="var(--gray-fill)" stroke="var(--gray-stroke)"/>
+    <text class="ts" x="242" y="180">knobs: lists, probes (shaded = probed)</text>
+    <text class="th" x="468" y="22">Inverted index</text><text class="ts" x="468" y="40">word → chunks (lesson 6)</text>
+    <g font-family="var(--mono)">
+      <text class="mono-t" x="468" y="72">export  → c3, c7</text>
+      <text class="mono-t" x="468" y="96">pdf     → c3, c8</text>
+      <text class="mono-t" x="468" y="120">invoice → c1</text>
+      <text class="mono-t" x="468" y="144">4012    → c5</text>
+    </g>
+    <text class="ts" x="468" y="180">exact lookup by term, for keywords</text>
+  </svg>
+  <figcaption><b>Three index shapes you will meet.</b> HNSW and IVFFlat are approximate vector indexes. The inverted index is the exact word lookup behind keyword search, which lesson 6 uses.</figcaption>
+</figure>
+<div class="now">
+  <div class="asof">Checked 13 December 2026</div>
+  <ul>
+    <li><b>pgvector 1.0.0</b> was released on 8 December 2026. It turns on iterative index scans by default for HNSW, sets IVFFlat's default probes to sqrt(lists), adds asynchronous I/O for indexes, and needs Postgres 15 or newer. <a href="#src2">[2]</a></li>
+    <li><b>HNSW defaults in pgvector:</b> <code>m = 16</code>, <code>ef_construction = 64</code>, and <code>hnsw.ef_search = 40</code>. The README says HNSW has a better speed-recall trade-off than IVFFlat, but builds slower and uses more memory. <a href="#src1">[1]</a></li>
+    <li><b>Size limits:</b> a <code>vector</code> column can hold up to 16,000 dimensions, but an index works on up to 2,000. Use <code>halfvec</code> (half precision) to index up to 4,000. <a href="#src1">[1]</a></li>
+    <li><b>Filters:</b> HNSW applies a <code>WHERE</code> filter after the index scan. Before iterative scans, ef_search 40 with a filter matching 10% of rows returned only about 4 rows on average <a href="#src10">[10]</a>. Iterative index scans fix this by scanning more of the index when too few rows match, up to a limit. They were added in 0.8.0 and are on by default for HNSW in 1.0. <a href="#src1">[1]</a></li>
+    <li><b>Measured trade-off</b> (Faiss, 1 million SIFT vectors): HNSW with efSearch 16 found the true nearest neighbour for 87.4% of queries at 0.011 ms each; efSearch 128 reached 98.9% at 0.059 ms. Above 0.9 recall, HNSW took about 0.020 ms against about 0.140 ms for IVFFlat, at a higher memory cost. <a href="#src5">[5]</a></li>
+    <li><b>Quantization</b> stores smaller vectors to save memory. Weaviate reports about 4× savings for scalar and about 32× for binary quantization, and then re-scores the candidates with full vectors. pgvector can do the same with <code>binary_quantize</code> and a re-rank. <a href="#src8">[8]</a> <a href="#src1">[1]</a></li>
+    <li><b>Changing embedding model means re-indexing.</b> Re-embed every chunk with the new model, even when the dimensions match, because vectors from different models are not comparable. MongoDB's recipe is to write the new vectors to a new column, build a new index, switch queries, then drop the old ones. <a href="#src7">[7]</a></li>
+  </ul>
+</div>
+<p>In SQL it looks like this (from the pgvector README, adapted to a <code>chunks</code> table):</p>
+<pre class="code"><code><span class="cm">-- build once, after loading your first data (faster that way)</span>
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops)
+  WITH (m = 16, ef_construction = 64);   <span class="cm">-- the defaults, written out</span>
+
+<span class="cm">-- per query: keep more candidates for better recall (default 40)</span>
+BEGIN;
+SET LOCAL hnsw.ef_search = 100;
+SELECT id, title FROM chunks
+ORDER BY embedding &lt;=&gt; $1    <span class="cm">-- &lt;=&gt; is cosine distance</span>
+LIMIT 5;
+COMMIT;</code></pre>
+
+<!-- 7. CHECK -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In three sentences, explain to a teammate why a RAG app needs a vector index, and what you give up when you add one. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="Without an index, every question…"></textarea>
+<div class="task"><b>Practice (5–10 min):</b> In a Postgres database with pgvector and a few thousand rows, run your nearest-neighbour query with <code>EXPLAIN ANALYZE</code>. Then add an HNSW index and run it again. Note the plan (Seq Scan vs Index Scan) and the time. Finally, set <code>hnsw.ef_search</code> to 10 and then 200, and compare the top 5 IDs with the exact results.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>"Indexing" means two things: the pipeline that stores chunks as vectors, and the index structure that searches them fast.</li>
+  <li>Exact search compares the query with every vector. It has perfect recall, but its cost grows with every chunk you add.</li>
+  <li>HNSW links each vector to nearby vectors in layers. A search starts on the sparse top layer and works down, always hopping closer to the query.</li>
+  <li>ef_search is your dial for recall versus speed at query time. m and ef_construction shape the graph at build time.</li>
+  <li>A new embedding model means re-embedding every chunk and rebuilding the index.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Indexing pipeline</dt><dd>The steps that load, parse, chunk, embed and store your docs ahead of time.</dd>
+  <dt>Vector index</dt><dd>A structure built from stored vectors that makes nearest-vector search fast.</dd>
+  <dt>kNN (exact)</dt><dd>Compare the query with every vector and keep the k closest.</dd>
+  <dt>ANN</dt><dd>Approximate nearest neighbour search. It is much faster but may miss some neighbours.</dd>
+  <dt>Recall</dt><dd>The share of the true nearest vectors that a search returns.</dd>
+  <dt>HNSW</dt><dd>A layered graph index. A search walks from the top layer down to layer 0.</dd>
+  <dt>m, ef_construction, ef_search</dt><dd>m is the number of links per vector. ef_construction is the candidate list size while building, and ef_search is the candidate list size while searching.</dd>
+  <dt>IVFFlat</dt><dd>An index that groups vectors into lists and searches only the closest few (probes).</dd>
+  <dt>Quantization</dt><dd>Storing vectors with fewer bits to save memory, at some cost in accuracy.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">the pgvector README</a>, sections "HNSW", "IVFFlat" and "Filtering". It is short and it is the reference for the database you will use in lesson 9.</p>
+<details class="deeper"><summary>Go deeper: why the layers make search fast</summary>
+<p>HNSW's authors compare it to a skip list, a sorted list with "express" levels on top. Each vector's top layer is drawn at random from an exponentially decaying distribution, with level multiplier mL = 1/ln(M). That gives each layer roughly 1/M as many vectors as the layer below. Starting at the top means a few long hops get you close, and the paper reports that this gives logarithmic scaling of search work.</p>
+<p>The paper gives a reasonable range for M of 5 to 48: smaller for low recall or low dimensions, larger for high recall or high dimensions. Memory grows with M. Layer 0 allows 2·M links. ef_construction should be large enough that recall during building is close to 1 (0.95 is enough for most cases).</p>
+<p>IVFFlat splits the space into cells ("lists") and, at query time, searches only the closest few ("probes"). It misses a neighbour when that neighbour's cell is not probed. pgvector suggests lists = rows / 1000 up to 1 million rows, and sqrt(rows) above that, and says to create the index after the table has data.</p>
+<p>Faiss notes that its HNSW cannot remove vectors, because removal would break the graph. pgvector handles deletes through vacuum.</p>
+</details>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Walk me through the HNSW search again, slower", "When should I pick IVFFlat?", or "Quiz me on this tomorrow".</div>
+<div class="navrow"><a href="0004-chunking.html">Lesson 4: Chunking</a><a href="0006-retrieval.html">Lesson 6: Retrieval</a></div>
+
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b></p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<!-- Course list for the sidebar: <concept-slug>/course.js (window.COURSE). Remove this line for a standalone lesson; the sidebar then shows only this lesson's sections. -->
+<script src="../course.js"></script>
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. EDIT: the walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+/* A tiny HNSW-shaped graph, computed once at load (pure: no randomness). Positions are [x, y-in-band 0..1].
+   Layer membership is fixed by hand here so the picture stays readable; a real index draws it at random. */
+const NODES = [[70,.3],[120,.9],[165,.2],[210,.8],[255,.3],[300,1],[345,.2],[390,.7],[430,.1],[470,.95],[510,.4],[550,.85],[590,.2],[630,.9],[280,.62]];
+const LATE = 14, L1 = [1, 4, 8, 11, 13], L2 = [1, 8], ENTRY = 1, QP = [530, .75], EF_WT = 3;
+const BAND = [180, 96, 12], ny = (l, yy) => BAND[l] + 24 + yy * 36;
+const dd = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 36);
+const nearestIn = (i, set, m) => set.filter(j => j !== i).sort((a, b) => dd(NODES[i], NODES[a]) - dd(NODES[i], NODES[b])).slice(0, m);
+const linksOf = set => { const E = new Set(); set.forEach(i => nearestIn(i, set, 2).forEach(j => E.add(Math.min(i, j) + '-' + Math.max(i, j)))); return [...E].map(s => s.split('-').map(Number)); };
+const ALL = NODES.map((_, i) => i), EARLY = ALL.filter(i => i !== LATE);
+const E0 = linksOf(ALL), E1 = linksOf(L1), E2 = [[1, 8]];
+const nbr = (E, i) => E.filter(e => e.includes(i)).map(e => e[0] === i ? e[1] : e[0]);
+const dq = i => dd(NODES[i], QP);
+const SEEN = new Set([ENTRY]);
+function greedy(E, start, local) { let c = start; local.add(start); for (;;) { const ns = nbr(E, c); ns.forEach(n => { SEEN.add(n); local.add(n); }); const b = ns.slice().sort((a, b) => dq(a) - dq(b))[0]; if (b !== undefined && dq(b) < dq(c)) c = b; else return c; } }
+const LV2 = new Set(), LV1 = new Set();
+const AT2 = greedy(E2, ENTRY, LV2), SEEN2 = [...SEEN];
+const AT1 = greedy(E1, AT2, LV1), SEEN1 = [...SEEN];
+const VIS0 = [AT1], vs = new Set([AT1]); let Cand = [AT1], Wl = [AT1];
+while (Cand.length) { Cand.sort((a, b) => dq(a) - dq(b)); const c = Cand.shift(); Wl.sort((a, b) => dq(a) - dq(b)); if (dq(c) > dq(Wl[Wl.length - 1])) break;
+  for (const e of nbr(E0, c)) { if (vs.has(e)) continue; vs.add(e); VIS0.push(e); Wl.sort((a, b) => dq(a) - dq(b));
+    if (Wl.length < EF_WT || dq(e) < dq(Wl[Wl.length - 1])) { Cand.push(e); Wl.push(e); Wl.sort((a, b) => dq(a) - dq(b)); if (Wl.length > EF_WT) Wl.pop(); } } }
+const FOUND = Wl.slice().sort((a, b) => dq(a) - dq(b));
+const EXACT = ALL.slice().sort((a, b) => dq(a) - dq(b)).slice(0, 3);
+const EXACT_EARLY = EARLY.slice().sort((a, b) => dq(a) - dq(b)).slice(0, 3);
+const CHECKED = new Set([...SEEN1, ...VIS0]).size;
+const HITS = FOUND.filter(f => EXACT.includes(f)).length;
+
+const TEAL = 'var(--c1-stroke)', ROSE = 'var(--c4-stroke)', INK = 'var(--text)';
+const dot = (x, y, fill) => ({ type: 'dot', x, y, fill });
+const P = (l, i) => [NODES[i][0], ny(l, NODES[i][1])];
+const line = (a, b, tip) => arrow(a[0], a[1], b[0], b[1], a, b, tip);
+const shortTo = (a, b, by = 9) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); return [b[0] - dx / L * by, b[1] - dy / L * by]; };
+const move = (a, b, tip) => { const s = shortTo(b, a), e = shortTo(a, b); return arrow(s[0], s[1], e[0], e[1], s, e, tip); };
+const toTop = (S, ids) => ids.forEach(id => { if (S[id]) { const it = S[id]; delete S[id]; S[id] = it; } });
+const qBox = l => box(QP[0] - 8, ny(l, QP[1]) - 8, 16, 16, 'gray', 'Q', 'The query vector: the question, embedded with the same model as the chunks.');
+const L0_IDS = EARLY.map(i => 'n' + i);
+
+chapter('1 · Why an index');
+step(6, 'Each teal dot is one chunk\'s vector, stored in your database. Real vectors have hundreds to a few thousand numbers, but we draw them in 2D.', (S, u) => {
+  add(S, seg(u, 0, .25), 'b0', box(20, BAND[0], 640, 70, 'frame', null, 'All stored vectors. Later this becomes layer 0 of the index.'));
+  add(S, seg(u, 0, .25), 'b0l', text(30, BAND[0] + 11, 'Your stored vectors: one per chunk', 'ts', null, 'start'));
+  EARLY.forEach((i, k) => add(S, seg(u, .15 + k * .05, .35 + k * .05), 'n' + i, dot(...P(0, i), TEAL)));
+});
+step(5, 'A question arrives. It is embedded into a query vector, the grey Q. We want the stored vectors closest to it.', (S, u) => {
+  add(S, u, 'q0', qBox(0)); hl(S, u, 'q0');
+});
+step(7, `With no index, the database measures the distance from Q to every stored vector. This is called exact search. It always finds the true nearest vectors, shown in rose. Here it takes ${EARLY.length} distance checks.`, (S, u) => {
+  EARLY.forEach((i, k) => add(S, seg(u, k * .04, .25 + k * .04), 'cmp' + i, line([QP[0], ny(0, QP[1])], P(0, i), 'Compare: one distance calculation between Q and this vector.')));
+  add(S, seg(u, .5, .7), 'pan', box(20, 262, 640, 90, 'frame', null, 'Running notes for this walkthrough.'));
+  add(S, seg(u, .55, .75), 'p1', text(34, 282, `Exact search: ${EARLY.length} distance checks for ${EARLY.length} vectors`, 'tm', null, 'start'));
+  EXACT_EARLY.forEach((i, k) => add(S, seg(u, .75 + k * .07, .9 + k * .03), 'ex' + i, dot(...P(0, i), ROSE)));
+  hl(S, seg(u, .5, 1), 'pan');
+});
+step(7, 'This is why we need an index. Exact search does one check per chunk, so a million chunks means a million distance checks for every question. An index is built ahead of time so that each search checks only a few.', (S, u) => {
+  EARLY.forEach(i => del(S, seg(u, 0, .4), 'cmp' + i));
+  EXACT_EARLY.forEach(i => del(S, seg(u, 0, .4), 'ex' + i));
+  mv(S, seg(u, .3, .6), 'p1', { s: '1,000,000 chunks → 1,000,000 distance checks per question' });
+  add(S, seg(u, .5, .8), 'p2', text(34, 306, 'Goal of an index: check a tiny fraction of them, and still land close.', 'tm', null, 'start'));
+  hl(S, seg(u, .3, 1), 'pan');
+});
+
+chapter('2 · Build the graph');
+step(7, 'Building an HNSW index starts with links. Each vector is linked to a few vectors close to it. With these links, a search can walk from dot to dot instead of checking every one.', (S, u) => {
+  del(S, seg(u, 0, .3), 'p1'); del(S, seg(u, 0, .3), 'p2');
+  E0.filter(e => !e.includes(LATE)).forEach(([a, b], k) => add(S, seg(u, .1 + k * .04, .35 + k * .04), `e0_${a}_${b}`, line(P(0, a), P(0, b), 'Link on layer 0: these two vectors are close to each other.')));
+  mv(S, seg(u, .6, .9), 'b0l', { s: 'Layer 0: every vector, linked to near neighbours' });
+  toTop(S, [...L0_IDS, 'q0']); hl(S, seg(u, .2, 1), 'b0');
+});
+step(7, 'Next, each vector is given a random top layer. Most vectors stay on layer 0 only. With pgvector\'s m = 16, about 1 in 16 also appears on layer 1. Here we picked a few by hand so you can see them.', (S, u) => {
+  add(S, seg(u, 0, .25), 'b1', box(20, BAND[1], 640, 70, 'frame', null, 'Layer 1 holds only the vectors that drew a top layer of 1 or more.'));
+  add(S, seg(u, 0, .25), 'b1l', text(30, BAND[1] + 11, 'Layer 1: a few vectors', 'ts', null, 'start'));
+  L1.forEach((i, k) => { const uu = seg(u, .25 + k * .1, .6 + k * .08);
+    add(S, uu, 'v1_' + i, line(P(0, i), P(1, i), 'Same vector on two layers. It is one stored vector, not a copy of the data.'));
+    add(S, uu, 'u1_' + i, dot(...P(0, i), TEAL)); mv(S, uu, 'u1_' + i, { y: P(1, i)[1] }); });
+  hl(S, seg(u, 0, 1), 'b1');
+});
+step(6, 'On layer 1, those few vectors are linked to each other. They are far apart, so each link is long and one hop crosses a big distance, like an express lane.', (S, u) => {
+  E1.forEach(([a, b], k) => add(S, seg(u, k * .1, .4 + k * .1), `e1_${a}_${b}`, line(P(1, a), P(1, b), 'Link on layer 1: a long hop between vectors that are far apart on layer 0.')));
+  toTop(S, L1.map(i => 'u1_' + i)); hl(S, u, 'b1');
+});
+step(7, 'Even fewer vectors reach layer 2, the top layer. Every search starts up here, at one vector on the highest layer called the entry point.', (S, u) => {
+  add(S, seg(u, 0, .25), 'b2', box(20, BAND[2], 640, 70, 'frame', null, 'Layer 2, the top layer here. Real indexes may have more layers.'));
+  add(S, seg(u, 0, .25), 'b2l', text(30, BAND[2] + 11, 'Layer 2 (top): fewest vectors', 'ts', null, 'start'));
+  L2.forEach((i, k) => { const uu = seg(u, .25 + k * .15, .6 + k * .15);
+    add(S, uu, 'v2_' + i, line(P(1, i), P(2, i), 'Same vector on two layers.'));
+    add(S, uu, 'u2_' + i, dot(...P(1, i), TEAL)); mv(S, uu, 'u2_' + i, { y: P(2, i)[1] }); });
+  add(S, seg(u, .7, .9), 'e2', line(P(2, 1), P(2, 8), 'Link on layer 2: the longest hop.'));
+  add(S, seg(u, .8, 1), 'entry', text(P(2, ENTRY)[0] - 12, P(2, ENTRY)[1], 'entry point', 'ts', 'Every search begins at this vector.', 'end'));
+  toTop(S, L2.map(i => 'u2_' + i)); hl(S, seg(u, 0, 1), 'b2');
+});
+step(8, 'When a new vector is added, the builder first searches the graph for it and keeps the best ef_construction candidates. Then it links the new vector to M of them. Most are the closest ones, but a selection rule keeps the links spread in different directions.', (S, u) => {
+  add(S, seg(u, 0, .25), 'n' + LATE, dot(...P(0, LATE), 'var(--hl)'));
+  E0.filter(e => e.includes(LATE)).forEach(([a, b], k) => add(S, seg(u, .3 + k * .15, .6 + k * .15), `eN_${a}_${b}`, line(P(0, a), P(0, b), 'New link: made when the new vector was inserted.')));
+  toTop(S, ['n' + LATE]);
+  add(S, seg(u, .4, .6), 'p1', text(34, 282, 'Insert = search for the new vector, then link M good neighbours found.', 'tm', null, 'start'));
+  add(S, seg(u, .6, .8), 'p2', text(34, 306, 'pgvector defaults: m = 16, ef_construction = 64. Layer 0 allows 2·M links.', 'tm', null, 'start'));
+  add(S, seg(u, .7, .9), 'p3', text(34, 330, 'This picture uses M = 2 so you can see the links.', 'ts', null, 'start'));
+});
+
+chapter('3 · Search it');
+step(8, 'Now a question arrives. The search starts at the entry point on the top layer. White dots are vectors whose distance to Q it measured. It hops to a linked vector that is closer to Q, and stops when no linked vector is closer.', (S, u) => {
+  ['p1', 'p2', 'p3'].forEach(id => del(S, seg(u, 0, .2), id));
+  mv(S, u, 'n' + LATE, { fill: TEAL });
+  E0.filter(e => e.includes(LATE)).forEach(([a, b]) => mv(S, u, `eN_${a}_${b}`, { tip: 'Link on layer 0: made when this vector was inserted.' }));
+  add(S, seg(u, 0, .25), 'q2', qBox(2));
+  [...LV2].forEach((i, k) => add(S, seg(u, .25 + k * .15, .45 + k * .15), 'c2_' + i, dot(...P(2, i), INK)));
+  add(S, seg(u, .45, .8), 's2', move(P(2, ENTRY), P(2, AT2), 'Search moves to the closer vector.'));
+  add(S, seg(u, .6, .85), 'p1', text(34, 282, `Vectors checked so far: ${SEEN2.length}`, 'tm', null, 'start'));
+  toTop(S, ['q2']); hl(S, seg(u, 0, 1), 'q2');
+});
+step(7, 'Then it drops to the same vector on layer 1 and does the same thing. The links here are shorter, so each hop is a smaller, more precise step.', (S, u) => {
+  add(S, seg(u, 0, .25), 'q1', qBox(1));
+  add(S, seg(u, 0, .3), 'd21', move(P(2, AT2), P(1, AT2), 'Search drops down one layer at the same vector.'));
+  [...LV1].forEach((i, k) => add(S, seg(u, .25 + k * .08, .45 + k * .08), 'c1_' + i, dot(...P(1, i), INK)));
+  add(S, seg(u, .55, .85), 's1', move(P(1, AT2), P(1, AT1), 'Search moves to the closer vector.'));
+  mv(S, seg(u, .6, .9), 'p1', { s: `Vectors checked so far: ${SEEN1.length}` });
+  toTop(S, ['q1']); hl(S, seg(u, 0, 1), 'q1');
+});
+step(8, `On layer 0, the search keeps a list of the best candidates so far. The list holds ef_search vectors, which is 40 by default in pgvector and ${EF_WT} here. It keeps checking the neighbours of those candidates until nothing closer turns up.`, (S, u) => {
+  add(S, seg(u, 0, .25), 'd10', move(P(1, AT1), P(0, AT1), 'Search drops down to layer 0.'));
+  VIS0.forEach((i, k) => add(S, seg(u, .2 + k * .1, .35 + k * .1), 'c0_' + i, dot(...P(0, i), INK)));
+  toTop(S, ['q0']);
+  mv(S, seg(u, .7, .95), 'p1', { s: `Vectors checked: ${CHECKED} of ${NODES.length}` });
+  add(S, seg(u, .75, 1), 'p2', text(34, 306, `Candidate list size (ef_search): ${EF_WT}`, 'tm', null, 'start'));
+  hl(S, seg(u, 0, 1), 'q0');
+});
+step(7, `It returns the best k from its list, shown in rose. It checked ${CHECKED} of ${NODES.length} vectors and found ${HITS} of the true ${EXACT.length} nearest, the same ones exact search found.`, (S, u) => {
+  FOUND.forEach((i, k) => add(S, seg(u, .1 + k * .15, .4 + k * .15), 'r' + i, dot(...P(0, i), ROSE)));
+  add(S, seg(u, .6, .9), 'p3', text(34, 330, `Returned top ${FOUND.length} · recall ${HITS} of ${EXACT.length}`, 'tm', null, 'start'));
+  hl(S, seg(u, .5, 1), 'pan');
+});
+step(9, 'This search is approximate, so a walk can miss a true neighbour. A bigger ef_search checks more vectors and misses fewer. In Faiss\'s test on 1 million vectors, efSearch 16 found the true nearest for 87.4% of queries. efSearch 128 found it for 98.9%, but took about 5× as long.', (S, u) => {
+  ['p1', 'p2', 'p3'].forEach(id => del(S, seg(u, 0, .2), id));
+  add(S, seg(u, .2, .4), 'p4', text(34, 278, 'Faiss, 1M vectors: queries where the true nearest was found', 'ts', null, 'start'));
+  add(S, seg(u, .3, .6), 'bA', box(150, 290, 360 * .874, 20, 'bar', null, 'efSearch 16: 87.4% of queries found the true nearest. 0.011 ms per query.'));
+  add(S, seg(u, .3, .6), 'bAl', text(34, 300, 'efSearch 16', 'tm', null, 'start'));
+  add(S, seg(u, .3, .6), 'bAv', text(150 + 360 * .874 + 8, 300, '87.4% · 0.011 ms', 'mono-t', null, 'start'));
+  add(S, seg(u, .5, .8), 'bB', box(150, 318, 360 * .989, 20, 'bar', null, 'efSearch 128: 98.9% of queries found the true nearest. 0.059 ms per query.'));
+  add(S, seg(u, .5, .8), 'bBl', text(34, 328, 'efSearch 128', 'tm', null, 'start'));
+  add(S, seg(u, .5, .8), 'bBv', text(150 + 360 * .989 + 8, 328, '98.9% · 0.059 ms', 'mono-t', null, 'start'));
+  hl(S, seg(u, .3, 1), 'bA', 'bB');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. EDIT: the explorer (a real, tiny HNSW: insert with the paper's neighbour heuristic, greedy upper layers, ef search on layer 0) ================= */
+const HN = (() => {
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const TOPICS = [[90, 90, 'Billing'], [330, 70, 'Export'], [400, 250, 'Sync'], [120, 280, 'Account'], [250, 180, 'Notes basics']];
+  const r = rng(7), PTS = [];
+  for (let i = 0; i < 40; i++) { const c = TOPICS[i % 5], a = r() * 6.283, d = Math.sqrt(r()) * 62;
+    PTS.push({ x: Math.round(c[0] + Math.cos(a) * d), y: Math.round(c[1] + Math.sin(a) * d * .85), t: i % 5 }); }
+  const r2 = rng(69); PTS.forEach(p => p.u = r2());          // the fixed "random" draw for each vector's top layer
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function heur(N, q, cand, M) { const c = cand.slice().sort((a, b) => dist(N[a], q) - dist(N[b], q)), R = [];
+    for (const e of c) { if (R.length >= M) break; if (R.every(x => dist(N[e], q) < dist(N[e], N[x]))) R.push(e); } return R; }
+  function searchLayer(N, q, eps, ef, l, log) { const d = i => dist(N[i], q), vis = new Set(eps); let C = eps.slice(), W = eps.slice(); const exp = [];
+    while (C.length) { C.sort((a, b) => d(a) - d(b)); const c = C.shift(); W.sort((a, b) => d(a) - d(b)); if (d(c) > d(W[W.length - 1])) break; exp.push(c);
+      for (const e of (N[c].nb[l] || [])) { if (vis.has(e)) continue; vis.add(e); W.sort((a, b) => d(a) - d(b));
+        if (W.length < ef || d(e) < d(W[W.length - 1])) { C.push(e); W.push(e); W.sort((a, b) => d(a) - d(b)); if (W.length > ef) W.pop(); } } }
+    W.sort((a, b) => d(a) - d(b)); if (log) { log.vis = [...vis]; log.exp = exp; } return W; }
+  function build(M, efC) { const mL = 1 / Math.log(M);
+    const N = PTS.map((p, i) => ({ ...p, i, lvl: Math.min(3, Math.floor(-Math.log(p.u) * mL)), nb: [] }));
+    let ep = -1, L = -1;
+    for (const n of N) { for (let l = 0; l <= n.lvl; l++) n.nb[l] = [];
+      if (ep < 0) { ep = n.i; L = n.lvl; continue; }
+      let cur = [ep];
+      for (let l = L; l > n.lvl; l--) cur = searchLayer(N, n, cur, 1, l).slice(0, 1);
+      for (let l = Math.min(L, n.lvl); l >= 0; l--) { const W = searchLayer(N, n, cur, efC, l), mx = l ? M : 2 * M;
+        n.nb[l] = heur(N, n, W, M);
+        for (const e of n.nb[l]) { const en = N[e]; en.nb[l].push(n.i); if (en.nb[l].length > mx) en.nb[l] = heur(N, en, en.nb[l], mx); }
+        cur = W; }
+      if (n.lvl > L) { L = n.lvl; ep = n.i; } }
+    return { N, ep, L, M }; }
+  function search(G, q, ef, k) { let cur = [G.ep], checks = 1; const path = [];
+    for (let l = G.L; l > 0; l--) { const log = {}; const W = searchLayer(G.N, q, cur, 1, l, log); checks += log.vis.length - 1; path.push({ l, nodes: log.exp }); cur = W.slice(0, 1); }
+    const log = {}; const W = searchLayer(G.N, q, cur, ef, 0, log); checks += log.vis.length - 1;
+    return { found: W.slice(0, k), vis0: log.vis, checks, path }; }
+  return { PTS, TOPICS, build, search, dist };
+})();
+
+(() => {
+  const svg = $('#exSvg'), efS = $('#efS'), mS = $('#mS'), K = 3, EFC = 4, OX = 16, OY = 22;
+  const PRESETS = [{ x: 120, y: 190 }, { x: 330, y: 60 }, { x: 150, y: 130 }, { x: 405, y: 300 }, { x: 60, y: 80 }];
+  let qi = 0, q = { ...PRESETS[0] }, G = null, gM = 0;
+  const X = p => p.x + OX, Y = p => p.y + OY;
+  const bar = (x, y, w, h, fill, tip, op = 1) => `<rect x="${x}" y="${y}" width="${Math.max(0, w).toFixed(1)}" height="${h}" rx="3" fill="${fill}" opacity="${op}"${tip ? ` data-tip="${esc(tip)}"` : ''}/>`;
+  function render() {
+    const ef = +efS.value, M = +mS.value; $('#efOut').textContent = ef; $('#mOut').textContent = M;
+    if (gM !== M) { G = HN.build(M, EFC); gM = M; }
+    const N = G.N, res = HN.search(G, q, ef, K);
+    const exact = N.slice().sort((a, b) => HN.dist(a, q) - HN.dist(b, q)).slice(0, K).map(n => n.i);
+    const hits = res.found.filter(f => exact.includes(f)).length;
+    let s = `<rect x="8" y="8" width="460" height="376" rx="3" fill="none" stroke="var(--border)" data-tip="A 2D map of 40 chunk vectors from five help-center topics. Click anywhere to move the question."/>`;
+    s += HN.TOPICS.map(([x, y, name]) => `<text class="ts" x="${x + OX}" y="${y + OY + 66}" text-anchor="middle" opacity=".8">${name}</text>`).join('');
+    const seen = new Set();
+    N.forEach(n => (n.nb[0] || []).forEach(m => { const key = Math.min(n.i, m) + '-' + Math.max(n.i, m); if (seen.has(key)) return; seen.add(key);
+      s += `<line x1="${X(n)}" y1="${Y(n)}" x2="${X(N[m])}" y2="${Y(N[m])}" stroke="var(--muted)" stroke-width="1" opacity=".45"/>`; }));
+    N.forEach(n => { for (let l = 1; l <= n.lvl; l++) s += `<circle cx="${X(n)}" cy="${Y(n)}" r="${5 + 3.5 * l}" fill="none" stroke="var(--c1-stroke)" stroke-width="1.2" data-tip="This vector is also on layer ${l}${n.lvl > l ? ' and above' : ''}."/>`; });
+    N.forEach(n => s += `<circle cx="${X(n)}" cy="${Y(n)}" r="5" fill="var(--c1-stroke)" opacity=".55" data-tip="A stored chunk vector (${HN.TOPICS[n.t][2]}). Top layer: ${n.lvl}."/>`);
+    res.vis0.forEach(i => s += `<circle cx="${X(N[i])}" cy="${Y(N[i])}" r="5" fill="var(--text)" data-tip="Checked: the search measured this vector's distance to the question on layer 0."/>`);
+    res.found.forEach((i, k) => s += `<circle cx="${X(N[i])}" cy="${Y(N[i])}" r="5.5" fill="var(--c4-stroke)" data-tip="Returned as result ${k + 1}${exact.includes(i) ? ', and it is one of the true 3 nearest' : ', but it is not one of the true 3 nearest'}."/>`);
+    exact.forEach(i => s += `<circle cx="${X(N[i])}" cy="${Y(N[i])}" r="10" fill="none" stroke="var(--text)" stroke-width="1.4" stroke-dasharray="3 2.5" data-tip="${res.found.includes(i) ? 'A true nearest vector, found.' : 'A true nearest vector that the search missed.'}"/>`);
+    let prev = null;
+    res.path.forEach(p => p.nodes.forEach(i => { const n = N[i];
+      if (prev !== null && prev !== i) { const a = N[prev], dx = X(n) - X(a), dy = Y(n) - Y(a), L = Math.hypot(dx, dy) || 1;
+        s += `<line x1="${X(a)}" y1="${Y(a)}" x2="${(X(n) - dx / L * 8).toFixed(1)}" y2="${(Y(n) - dy / L * 8).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" marker-end="url(#exah)" data-tip="Path on layer ${p.l}: a greedy hop to a vector closer to the question."/>`; }
+      prev = i; }));
+    const ep = N[G.ep];
+    s += `<text class="ts" x="${X(ep) + 14}" y="${Y(ep) - 10}" data-tip="The entry point: the vector on the top layer where every search starts.">entry</text>`;
+    s += `<g data-tip="The question's vector. Click the map to move it."><rect x="${X(q) - 8}" y="${Y(q) - 8}" width="16" height="16" rx="3" fill="var(--gray-fill)" stroke="var(--gray-stroke)"/><text class="tm" x="${X(q)}" y="${Y(q) + 4.5}" text-anchor="middle" style="font-size:11px">Q</text></g>`;
+    // side panel
+    const px = 486, cnt = [0, 0, 0, 0]; N.forEach(n => cnt[n.lvl]++);
+    const onLayer = l => cnt.slice(l).reduce((a, b) => a + b, 0);
+    s += `<text class="th" x="${px}" y="26">Layers (M = ${M})</text>`;
+    [3, 2, 1, 0].forEach((l, k) => { const y = 38 + k * 20, c = onLayer(l);
+      s += `<text class="ts" x="${px}" y="${y + 11}">L${l}</text>` + bar(px + 24, y, 120 * c / 40, 13, 'var(--c1-stroke)', `Layer ${l} holds ${c} of the 40 vectors.`, .8) + `<text class="mono-t" x="${px + 30 + 120 * c / 40}" y="${y + 11}">${c}</text>`; });
+    const maxC = Math.max(40, res.checks);
+    s += `<text class="th" x="${px}" y="148">Distance checks</text>`;
+    s += bar(px, 158, 170, 16, 'var(--sunk)', 'Exact search would check all 40 vectors.') + bar(px, 158, 170 * res.checks / maxC, 16, 'var(--text)', `The HNSW search made ${res.checks} distance checks across all layers.`);
+    s += `<text class="tm" x="${px}" y="194">${res.checks} (exact search: 40)</text><text class="ts" x="${px}" y="212">includes upper-layer checks</text>`;
+    s += `<text class="th" x="${px}" y="228">Recall of the top ${K}</text>`;
+    exact.forEach((i, k) => { const hit = res.found.includes(i);
+      s += `<rect x="${px + k * 26}" y="238" width="20" height="20" rx="4" fill="${hit ? 'var(--c4-stroke)' : 'none'}" stroke="var(--text)" stroke-width="1.2"${hit ? '' : ' stroke-dasharray="3 2.5"'} data-tip="${hit ? 'Found' : 'Missed'}: true nearest number ${k + 1}."/>`; });
+    s += `<text class="tm" x="${px + 84}" y="253">${hits} of ${K} (${(hits / K).toFixed(2)})</text>`;
+    s += `<text class="th" x="${px}" y="292">Returned</text>`;
+    s += `<text class="tm" x="${px}" y="314">${res.found.length} result${res.found.length === 1 ? '' : 's'}</text>`;
+    if (res.found.length < K) s += `<text class="ts" x="${px}" y="334" fill="var(--bad)" style="fill:var(--bad)">ef_search is below ${K}</text>`;
+    s += `<text class="ts" x="${px}" y="372">ef_construction fixed at ${EFC}</text>`;
+    svg.innerHTML = `<defs><marker id="exah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--text)"/></marker></defs>` + s;
+    $('#exCap').innerHTML = `<b>${hits === K ? 'All 3 true nearest found' : `${K - hits} true neighbour${K - hits > 1 ? 's' : ''} missed`}, with ${res.checks} distance checks.</b> A dashed ring with no rose dot inside is a true neighbour the search missed. Thick lines are the hops on the upper layers.`;
+  }
+  svg.addEventListener('click', e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse()); if (p.x < 10 || p.x > 466 || p.y < 10 || p.y > 382) return;
+    q = { x: Math.round(p.x - OX), y: Math.round(p.y - OY) }; render(); });
+  efS.oninput = render; mS.oninput = render;
+  $('#nextQ').onclick = () => { qi = (qi + 1) % PRESETS.length; q = { ...PRESETS[qi] }; render(); };
+  render();
+})();
+
+/* ================= 6. EDIT: quiz (keep options similar in length; vary the correct position) ================= */
+const QUIZ = [
+  { q: 'You add an HNSW index to your chunks table. A query that returned chunks A, B, C now returns A, B, D. What most likely happened?', a: ['The index is corrupt and must be rebuilt', 'HNSW is approximate and its walk missed C', 'The index re-embedded the chunks itself'], c: 1,
+    why: ['Nothing is broken. Approximate indexes can return slightly different results, and pgvector warns about this.', 'Right. Exact search had perfect recall. The index trades a little recall for speed, and this time its walk did not reach C.', 'An index never changes your vectors. It only adds links between the ones you stored.'] },
+  { q: 'Why does an HNSW search start on the top layer?', a: ['Its long links reach the query area quickly', 'The top layer stores the most relevant chunks', 'The top layer holds the newest vectors added'], c: 0,
+    why: ['Right. The sparse top layer acts like an express lane. Lower layers then refine the position with shorter hops.', 'Layers are drawn at random. A vector on the top layer is no more relevant than any other.', 'Layer membership is random, not based on when a vector was added.'] },
+  { q: 'Your retrieval misses the obvious doc too often, with pgvector defaults. Which query-time change trades speed for recall?', a: ['Lower hnsw.ef_search from 40 to 10', 'Drop the WHERE filter on the language', 'Raise hnsw.ef_search from 40 to 100'], c: 2,
+    why: ['That shrinks the candidate list, so the search checks less and misses more.', 'A filter changes which rows are allowed, not how hard the index searches.', 'Right. A bigger candidate list checks more vectors: slower, but fewer misses.'] },
+  { q: 'You switch to a new embedding model with the same 1,024 dimensions. New questions use it; old chunks keep their old vectors. Results get poor. Why?', a: ['The HNSW index needs a higher m value now', 'Vectors from two models are not comparable', '1,024 dimensions is above the index limit'], c: 1,
+    why: ['m changes how well the graph is linked, not whether the vectors mean the same thing.', 'Right. Each model places meaning differently. Re-embed every chunk with the new model, then rebuild the index.', 'pgvector indexes vector columns of up to 2,000 dimensions, so 1,024 is fine.'] },
+  { q: 'Which statement compares exact search and an HNSW index correctly?', a: ['HNSW checks every vector, only in a smarter order', 'Exact search must build an index before it runs', 'Exact search is slower but has perfect recall'], c: 2,
+    why: ['HNSW skips most vectors. That is where its speed comes from, and why it can miss some.', 'Exact search needs no index at all. It is what pgvector does when there is none.', 'Right. Exact search compares the query with every vector, so it never misses, but its cost grows with your data.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. EDIT: sources (only pages you opened) and simplifications ================= */
+const SOURCES = [
+  ['pgvector README, v1.0.0 (GitHub; opened 13 Dec 2026): exact vs approximate search, HNSW and IVFFlat options and defaults, operators, limits, filtering', 'https://github.com/pgvector/pgvector'],
+  ['pgvector CHANGELOG (1.0.0 released 8 Dec 2026; opened 13 Dec 2026)', 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md'],
+  ['Malkov and Yashunin, "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs" (arXiv 1603.09320; v1 30 Mar 2016, v4 14 Aug 2018)', 'https://arxiv.org/abs/1603.09320'],
+  ['Faiss wiki, "Faiss indexes" (GitHub; opened 13 Dec 2026): flat (brute force), HNSW, IVF and PQ', 'https://github.com/facebookresearch/faiss/wiki/Faiss-indexes'],
+  ['Faiss wiki, "Indexing 1M vectors" (GitHub; opened 13 Dec 2026): recall and time per query on SIFT1M', 'https://github.com/facebookresearch/faiss/wiki/Indexing-1M-vectors'],
+  ['LlamaIndex docs, "Ingestion Pipeline" (no date shown; opened 13 Dec 2026)', 'https://developers.llamaindex.ai/python/framework/module_guides/loading/ingestion_pipeline/'],
+  ['MongoDB Docs, "Migrate embedding model" (Voyage AI, ©2026; opened 13 Dec 2026)', 'https://www.mongodb.com/docs/voyageai/tutorials/migrate-embedding-model/'],
+  ['Weaviate docs, "Vector quantization" (no date shown; opened 13 Dec 2026)', 'https://docs.weaviate.io/weaviate/concepts/vector-quantization'],
+  ['Wikipedia, "Inverted index" (opened 13 Dec 2026)', 'https://en.wikipedia.org/wiki/Inverted_index'],
+  ['pgvector README, v0.8.7 (GitHub; released 1 Oct 2026; opened 13 Dec 2026): the 10%-filter example from before iterative scans became the default', 'https://github.com/pgvector/pgvector/tree/v0.8.7'],
+];
+const SIMPLIFICATIONS = [
+  'Vectors are drawn in 2D. Real embeddings have hundreds or thousands of dimensions, and distances there do not look like a flat map.',
+  'In the walkthrough, which vectors reach layers 1 and 2 is picked by hand, and each vector links to its 2 nearest. A real index draws layers at random and uses M plus a neighbour-selection rule.',
+  'The explorer runs the paper\'s algorithm (insert with the neighbour-selection heuristic, greedy search on upper layers, ef search on layer 0), but on only 40 vectors, with ef_construction 4 and at most 4 layers so misses are visible. The random layer draws are fixed so the picture repeats.',
+  '"Roughly 1 in M vectors reaches layer 1" is worked out from the paper\'s level formula with mL = 1/ln(M); the paper does not state it in those words.',
+  'Distance checks stand in for search cost. Real cost also depends on dimensions, memory and disk reads.',
+  'The Faiss numbers come from one benchmark (SIFT1M) on Faiss\'s own setup. Your data and hardware will give different numbers.',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>

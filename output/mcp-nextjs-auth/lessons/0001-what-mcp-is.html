@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>What MCP is, and how one tool call travels (MCP + Next.js course)</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* lesson-specific */
+.reg{fill:none;stroke:var(--border-strong);stroke-dasharray:5 4}
+.authl{font:600 11.5px var(--sans);fill:var(--accent)}
+.envl{font:500 11.5px var(--sans);fill:var(--c2-stroke)}
+
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>What MCP is, and how one tool call travels</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 1 of 9</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~12 min</span>
+  <span class="tag">Needs: none</span>
+  <span class="tag">MCP spec 2026-07-28</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> draw the host, its MCP clients and the MCP servers for any AI app, and trace one tool call from your message to the server's code and back.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>What actually happens when Claude uses an MCP tool?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 210" role="img" aria-label="You ask the LLM inside the host app. The LLM asks for a tool. The host's MCP client sends tools/call to the MCP server. The server runs its code and the result travels back to the LLM.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <g class="c-gray" data-tip="You, the user, typing into the AI app."><rect x="10" y="80" width="70" height="44" rx="8" stroke-width=".8"/><text class="tm" x="45" y="106" text-anchor="middle">You</text></g>
+    <path class="arr" d="M82 102 L138 102" marker-end="url(#ah0)"/><text class="ts" x="110" y="93" text-anchor="middle">ask</text>
+    <rect class="frame" x="128" y="38" width="300" height="122" rx="10" data-tip="The host is the AI app, like Claude Desktop or Claude Code. It holds the model and every MCP connection."/>
+    <text class="ts" x="140" y="56">Host app (e.g. Claude Desktop)</text>
+    <g class="c-c3" data-tip="The language model. It only reads and writes text. It can ask for a tool, but it never connects to a server."><rect x="142" y="80" width="110" height="44" rx="8" stroke-width=".8"/><text class="tm" x="197" y="106" text-anchor="middle">LLM</text></g>
+    <path class="arr" d="M254 102 L298 102" marker-end="url(#ah0)"/><text class="ts" x="276" y="93" text-anchor="middle">asks</text>
+    <g class="c-c1" data-tip="An MCP client is a connector inside the host. The host makes one client per server."><rect x="300" y="80" width="116" height="44" rx="8" stroke-width=".8"/><text class="tm" x="358" y="106" text-anchor="middle">MCP client</text></g>
+    <path class="arr" d="M418 102 L466 102" marker-end="url(#ah0)"/><text class="ts" x="442" y="93" text-anchor="middle">calls</text>
+    <g class="c-c2" data-tip="An MCP server is a separate program that offers tools. You will build this part in Next.js."><rect x="468" y="80" width="104" height="44" rx="8" stroke-width=".8"/><text class="tm" x="520" y="106" text-anchor="middle">MCP server</text></g>
+    <path class="arr" d="M574 102 L596 102" marker-end="url(#ah0)"/>
+    <g class="c-gray" data-tip="The system the tool really works on, like your database, your API or a third-party service."><rect x="598" y="80" width="74" height="44" rx="8" stroke-width=".8"/><text class="tm" x="635" y="100" text-anchor="middle">your</text><text class="tm" x="635" y="115" text-anchor="middle">API / DB</text></g>
+    <path class="arr" d="M520 126 C520 184, 372 184, 368 128" marker-end="url(#ah0)"/><text class="ts" x="452" y="182" text-anchor="middle">result</text>
+    <path class="arr" d="M340 126 C336 150, 214 150, 208 128" marker-end="url(#ah0)"/>
+    <text class="ts" x="358" y="202" text-anchor="middle">the result comes back through the client; the host hands it to the LLM, which writes the reply</text>
+  </svg>
+  <figcaption><b>The whole idea in one picture.</b> The model only <i>asks</i>. The host's MCP client makes the call. The server runs the real code.</figcaption>
+</figure>
+<p class="answer">MCP is a shared language that lets an AI app connect to outside programs called MCP servers. The model asks for a tool, the app's MCP client sends the request, and the server runs the code and sends back the result.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>One plug shape for every tool</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>MCP is a standard way for AI apps to plug into outside tools and data, so each tool is built once and works in many apps.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>Think of a USB-C port. Laptops and devices agree on one plug shape, so any device works with any laptop. MCP is that plug shape for AI apps (Claude, ChatGPT, Cursor) and tools (GitHub, your database, your Next.js app).</p><p class="breaks">Where the analogy breaks: a USB plug does not ask who you are. An MCP server can read data and take actions for a real person, so the server must know <i>who</i> is calling and what they are allowed to do. That is why half of this course is about authentication.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>MCP (Model Context Protocol) is an open protocol. The AI app, called the <span class="term" data-tip="The host is the AI application, e.g. Claude Desktop or Claude Code. It coordinates one or more MCP clients.">host</span>, creates one <span class="term" data-tip="An MCP client is a component inside the host that keeps the connection to exactly one MCP server.">MCP client</span> for each <span class="term" data-tip="An MCP server is a program that gives context to MCP clients. That context is tools, resources and prompts.">MCP server</span>. They exchange <span class="term" data-tip="JSON-RPC 2.0 is a small message format. A request is a JSON object with a method name, params and an id. The reply holds a result or an error.">JSON-RPC 2.0</span> messages. A server offers three kinds of things: <b>tools</b> (actions the model can ask to run), <b>resources</b> (data to read) and <b>prompts</b> (reusable templates). Messages travel over a <span class="term" data-tip="A transport is how the bytes move. Use stdio for a local subprocess, or Streamable HTTP for a web URL.">transport</span>: <b>stdio</b> for a local program, or <b>Streamable HTTP</b> for a server on the web.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>From "file a bug" to a created issue, step by step</h2>
+<p>Press <b>Play</b>. The animation stops after each step so you can read. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. The panel at the bottom shows the real messages sent between client and server ("on the wire"), trimmed to fit.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 400" role="img" aria-label="Animated walkthrough: host, MCP clients, two servers, discovery, and one tool call"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Build your own host setup</h2>
+<p class="predict"><b>Predict first:</b> your app connects to 3 servers: 2 on your computer and 1 on the web. How many MCP clients does the host need? If the web server is protected, which connection would use an OAuth login? Decide, then build it below and turn on "Show where auth applies".</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 260" role="img" aria-label="Diagram of a host with its MCP clients and local and remote servers. It changes as you add servers."></svg>
+  <div class="controls">
+    <button id="addLocal" data-tip="A program on your computer that the host starts itself. It talks over stdio.">+ Local server</button>
+    <button id="addRemote" data-tip="A server on the web at a URL, like the one you will build in Next.js. It talks over Streamable HTTP.">+ Remote server</button>
+    <button id="rmServer">Remove last</button>
+    <label><input type="checkbox" id="showAuth"> Show where auth applies</label>
+    <button id="resetEx">Reset</button>
+  </div>
+  <div class="picks" id="exOut" aria-live="polite"></div>
+  <figcaption><b>Count the clients and look at each connection.</b> Every server gets its own client. Local servers talk over stdio and usually get their keys from environment variables. Remote servers talk over HTTP, and the spec's OAuth rules are written for those servers. An HTTP server can also run on your own machine. Your Next.js dev server at <code translate="no">localhost:3000</code> will do exactly that.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>The model never talks to the server</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>The LLM opens a connection to the MCP server and calls the tool itself.</p>
+    <svg viewBox="0 0 300 90" aria-hidden="true"><rect x="10" y="25" width="80" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="50" y="50" text-anchor="middle">LLM</text><path d="M92 45 L196 45" stroke="var(--bad)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="144" y="36" text-anchor="middle">calls directly</text><rect x="200" y="25" width="90" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="245" y="50" text-anchor="middle">MCP server</text></svg></div>
+  <div class="side right"><h3>Better picture</h3><p>The LLM only writes a request. The host decides whether to run it, often by asking you. Then its MCP client makes the call.</p>
+    <svg viewBox="0 0 300 90" aria-hidden="true"><rect x="4" y="25" width="62" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="35" y="50" text-anchor="middle">LLM</text><path d="M68 45 L104 45" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="86" y="36" text-anchor="middle">asks</text><rect x="106" y="20" width="92" height="50" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="152" y="41" text-anchor="middle">host +</text><text class="tm" x="152" y="57" text-anchor="middle">MCP client</text><path d="M200 45 L232 45" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="216" y="34" text-anchor="middle">calls</text><rect x="236" y="25" width="60" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="266" y="50" text-anchor="middle">server</text></svg></div>
+</div>
+<p>Why it matters for you: your server never sees the model. It sees HTTP requests from a client. So the question "who is this request from?" is answered by a token the client sends, not by anything the model says. Lessons 4 to 7 are about that token.</p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>The 2026 spec changed the basics</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026 · current spec revision: 2026-07-28</div>
+  <ul>
+    <li><b>Stateless core.</b> The <code translate="no">initialize</code> handshake and protocol sessions (<code translate="no">Mcp-Session-Id</code>) are gone. Each request carries its protocol version and client capabilities in <code translate="no">_meta</code>. Servers must implement a new <code translate="no">server/discover</code> method. <a href="#src2">[2]</a></li>
+    <li><b>New HTTP headers.</b> Streamable HTTP requests now carry <code translate="no">Mcp-Method</code>, and <code translate="no">Mcp-Name</code> for tool, resource and prompt calls. <a href="#src3">[3]</a></li>
+    <li><b>Server-to-client requests changed.</b> The server no longer sends its own requests to the client. Instead, a result can say <code translate="no">"input_required"</code>, and the client retries with the answers. This is called Multi Round-Trip Requests. <a href="#src2">[2]</a></li>
+    <li><b>Deprecated:</b> roots, sampling and protocol logging; the old HTTP+SSE transport (deprecated since 2025-03-26); and Dynamic Client Registration, in favour of Client ID Metadata Documents (lesson 6). <a href="#src2">[2]</a></li>
+    <li><b>Watch out for old tutorials.</b> Code from 2025 often shows <code translate="no">initialize</code>, session IDs, SSE endpoints or <code translate="no">server.tool()</code>. In <code translate="no">mcp-handler</code> 2.x, <code translate="no">server.tool()</code>, SSE and Redis are removed. <a href="#src7">[7]</a></li>
+  </ul>
+</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In two or three sentences, explain to a teammate what happens between "you type a request" and "the MCP server runs its code". Use the words host, MCP client and tools/call. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="When I ask Claude to…"></textarea>
+<div class="task"><b>Practice (3 min):</b> In Claude Code, run <code translate="no">claude mcp list</code> (or open the MCP or connectors settings of the app you use). For each server, write down whether it is started with a command (local, stdio) or reached at a URL (HTTP). Then count how many MCP clients your host is running.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Four things to keep</h2>
+<ol class="takeaways">
+  <li>Three roles: the <b>host</b> (AI app) creates one <b>MCP client</b> per <b>MCP server</b>.</li>
+  <li>The model only asks for a tool. The host's client sends <code translate="no">tools/call</code>. The server runs the code.</li>
+  <li>Two transports: <b>stdio</b> for a local subprocess, <b>Streamable HTTP</b> for a server at a URL. Your Next.js server will be the HTTP kind.</li>
+  <li>Since spec 2026-07-28, MCP is stateless: every request stands alone and carries its version in <code translate="no">_meta</code>.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Host</dt><dd>The AI application (Claude Desktop, Claude Code, Cursor…) that holds the model and the MCP clients.</dd>
+  <dt>MCP client</dt><dd>A connector inside the host that talks to exactly one MCP server.</dd>
+  <dt>MCP server</dt><dd>A program that offers tools, resources and prompts.</dd>
+  <dt>Tool</dt><dd>An action the model can ask to run, with a name, a description and an input schema.</dd>
+  <dt>Resource</dt><dd>Data the server makes available to read, identified by a URI.</dd>
+  <dt>Prompt</dt><dd>A reusable message template the server offers.</dd>
+  <dt>Transport</dt><dd>How messages move: stdio or Streamable HTTP.</dd>
+  <dt>_meta</dt><dd>A field inside every request that carries the protocol version and the client's capabilities (since spec 2026-07-28).</dd>
+  <dt>JSON-RPC 2.0</dt><dd>The message format: <code translate="no">method</code> + <code translate="no">params</code> + <code translate="no">id</code>, answered by <code translate="no">result</code> or <code translate="no">error</code>.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://modelcontextprotocol.io/docs/learn/architecture" target="_blank" rel="noopener">MCP docs: Architecture overview</a>. It is short and covers the same roles and layers with the official wording.</p>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Explain MCP client vs server simpler", "Show me a real tools/list response", or "Quiz me on this tomorrow".</div>
+<div class="navrow"><a href="../roadmap.html">Course roadmap</a><a href="0002-on-the-wire.html">Lesson 2: On the wire</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b> (all opened 13 December 2026)</p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<script src="../course.js"></script>
+
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. The walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+// positions
+const YOU = [65, 42], LLM = [90, 125], CA = [260, 110], CB = [260, 220], SA = [575, 110], SB = [575, 220];
+function msg(S, u, lines, tip = 'A real MCP message, trimmed to fit. Fields like _meta, ttlMs and cacheScope are left out.') { lines.forEach((s, i) => add(S, u, 'm' + i, text(24, 336 + i * 20, s, 'mono-t', tip, 'start'))); }
+
+chapter('1 · Who is who');
+step(6, 'This is the host: the AI app you talk to, like Claude Desktop or Claude Code. The language model (LLM) sits inside the host.', (S, u) => {
+  add(S, seg(u, 0, .4), 'host', box(10, 52, 330, 250, 'frame', null, 'The host is the AI application. It holds the model and every MCP connection.'));
+  add(S, seg(u, 0, .4), 'hostL', text(22, 68, 'Host app · e.g. Claude Desktop', 'ts', null, 'start'));
+  add(S, seg(u, .3, .7), 'llm', box(30, 90, 120, 70, 'c3', 'LLM', 'The language model. It reads text and writes text, including requests to use a tool.'));
+  add(S, seg(u, .6, 1), 'you', box(20, 12, 90, 30, 'gray', 'You', 'You, the user.'));
+});
+step(6, 'MCP servers are separate programs that offer tools and data. Here we have two: an issue tracker server on the web, and a files server on your computer.', (S, u) => {
+  add(S, seg(u, 0, .5), 'sA', box(490, 90, 170, 40, 'c2', 'Issues server', 'A remote MCP server, reached at a URL. Your Next.js app will be this kind.'));
+  add(S, seg(u, 0, .5), 'sAsub', text(575, 146, 'remote · runs on a web server', 'ts'));
+  add(S, seg(u, .4, .9), 'sB', box(490, 200, 170, 40, 'c2', 'Files server', 'A local MCP server: a program the host starts on your computer.'));
+  add(S, seg(u, .4, .9), 'sBsub', text(575, 256, 'local · runs on your computer', 'ts'));
+});
+step(6, 'The host creates one MCP client for each server. A client is a small connector inside the host. It keeps the connection to exactly one server.', (S, u) => {
+  add(S, seg(u, 0, .5), 'cA', box(200, 90, 120, 40, 'c1', 'MCP client A', 'Client A talks only to the issues server.'));
+  add(S, seg(u, .3, .8), 'cB', box(200, 200, 120, 40, 'c1', 'MCP client B', 'Client B talks only to the files server.'));
+  add(S, seg(u, .6, 1), 'lA', arrow(152, 115, 198, 110, [175, 115], [180, 110], 'The host passes messages between the model and its clients.'));
+  add(S, seg(u, .6, 1), 'lB', arrow(152, 145, 198, 220, [175, 150], [170, 220], 'The host passes messages between the model and its clients.'));
+  hl(S, seg(u, .3, 1), 'cA', 'cB');
+});
+step(8, 'Each client talks to its server over a transport. The host starts the files server as a subprocess, and they swap lines of JSON over stdin and stdout. That is stdio. The issues server gets HTTP POST requests at one URL. That is Streamable HTTP.', (S, u) => {
+  add(S, seg(u, 0, .4), 'tB', arrow(322, 220, 488, 220, [380, 220], [430, 220], 'stdio: the server reads JSON-RPC from stdin and writes JSON-RPC to stdout, one message per line.'));
+  add(S, seg(u, 0, .4), 'tBl', text(405, 208, 'stdio', 'ts'));
+  add(S, seg(u, .5, .9), 'tA', arrow(322, 110, 488, 110, [380, 110], [430, 110], 'Streamable HTTP: each client message is an HTTP POST to the server\'s single MCP endpoint.'));
+  add(S, seg(u, .5, .9), 'tAl', text(405, 98, 'Streamable HTTP', 'ts'));
+  hl(S, seg(u, 0, .5), 'cB', 'sB'); hl(S, seg(u, .5, 1), 'cA', 'sA');
+});
+
+chapter('2 · What can you do?');
+step(7, 'A client may first call server/discover to ask the server which protocol versions and features it supports. Every MCP result says resultType "complete" when it is finished.', (S, u) => {
+  add(S, seg(u, 0, .3), 'panel', box(10, 316, 660, 78, 'frame', null, 'The message panel: real JSON-RPC messages, trimmed.'));
+  fly(S, seg(u, .1, .45), 'd1', CA, SA); fly(S, seg(u, .5, .85), 'd2', SA, CA);
+  msg(S, seg(u, .1, .6), ['client → server   {"jsonrpc":"2.0","id":1,"method":"server/discover"}',
+    'server → client   {"resultType":"complete","supportedVersions":["2026-07-28"],…}', '']);
+  hl(S, u, 'cA');
+});
+step(7, 'Since spec 2026-07-28 there is no handshake and no session. Instead, every request carries a _meta field with its protocol version and the client\'s capabilities. So each request stands alone.', (S, u) => {
+  msg(S, seg(u, 0, .4), ['every request\'s params include:',
+    '  "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",',
+    '          "io.modelcontextprotocol/clientCapabilities":{…}}'], '_meta carries metadata inside every request. The names come from the 2026-07-28 changelog. Values are trimmed.');
+  hl(S, u, 'cA', 'cB');
+});
+step(8, 'Next the client calls tools/list. The server answers with each tool\'s name, a description written for the model, and an inputSchema: a JSON Schema describing the arguments.', (S, u) => {
+  fly(S, seg(u, 0, .35), 'd3', CA, SA); fly(S, seg(u, .4, .75), 'd4', SA, CA);
+  msg(S, seg(u, .1, .6), ['client → server   {"jsonrpc":"2.0","id":2,"method":"tools/list"}',
+    'server → client   {"resultType":"complete","tools":[{"name":"create_issue",',
+    '  "description":"Open a new issue","inputSchema":{"type":"object",…}}]}']);
+  add(S, seg(u, .5, .9), 'toolsA', text(575, 78, 'tools: create_issue', 'mono-t', 'The tools this server offers.'));
+  add(S, seg(u, .6, 1), 'toolsB', text(575, 188, 'tools: read_file', 'mono-t', 'Client B asked its server the same question.'));
+  hl(S, seg(u, .5, 1), 'sA', 'sB');
+});
+step(7, 'The host gives the tool names, descriptions and schemas to the LLM. Now the model knows which tools exist and what arguments they take. It still has no connection to any server.', (S, u) => {
+  fly(S, seg(u, 0, .5), 'd5', CA, LLM); fly(S, seg(u, .1, .6), 'd6', CB, LLM);
+  add(S, seg(u, .5, 1), 'knows', text(90, 178, 'knows 2 tools', 'ts', 'The model sees descriptions of the tools, not the servers themselves.'));
+  msg(S, seg(u, 0, .4), ['host → LLM   tool names, descriptions and input schemas', '  (added to the model\'s context; not an MCP message)', ''], 'Not an MCP message. It shows how the host tells the model which tools exist. The format depends on the host.');
+  hl(S, seg(u, .5, 1), 'llm');
+});
+
+chapter('3 · One tool call');
+step(6, 'You type: "File a bug: the login button is broken." The host sends your message, plus the tool descriptions, to the LLM.', (S, u) => {
+  add(S, seg(u, 0, .4), 'ask', text(122, 27, 'You: "File a bug: the login button is broken."', 'tm', null, 'start'));
+  fly(S, seg(u, .4, .9), 'd7', YOU, [90, 92]);
+  hl(S, seg(u, .7, 1), 'llm');
+});
+step(8, 'The LLM does not call anything. It writes a structured request: "use create_issue with this title". Only the host can act on it.', (S, u) => {
+  hl(S, u, 'llm');
+  msg(S, seg(u, .1, .6), ['LLM → host   (a request, not a network call)',
+    '  wants tool:  create_issue',
+    '  arguments:   {"title":"Login button broken"}'], 'Not an MCP message. It shows how the host sees the model\'s tool request. The format depends on the host.');
+});
+step(7, 'The spec says there SHOULD always be a human in the loop who can deny a tool call. So the host can ask you first. You click Allow.', (S, u) => {
+  add(S, seg(u, 0, .4), 'ok', box(30, 230, 120, 44, 'gray', 'Allow tool?', 'Hosts are expected to let a person approve or deny tool calls.'));
+  mv(S, seg(u, .55, .7), 'ok', { l1: 'Allowed ✓' });
+  hl(S, seg(u, .2, 1), 'ok');
+});
+step(9, 'Client A sends a tools/call request to the issues server as one HTTP POST. Its headers name the protocol version (MCP-Protocol-Version), the method and the tool. So the server can route it before reading the body.', (S, u) => {
+  fly(S, seg(u, 0, .4), 'd8', [90, 160], CA); fly(S, seg(u, .4, .8), 'd9', CA, SA);
+  msg(S, seg(u, .1, .6), ['POST /mcp   Mcp-Method: tools/call   Mcp-Name: create_issue',
+    '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"create_issue",',
+    '  "arguments":{"title":"Login button broken"}}}']);
+  hl(S, seg(u, .4, 1), 'cA');
+});
+step(8, 'The server runs its own code. Here it would call the issue tracker\'s API. It replies with a result. resultType "complete" means the call is finished, and content is what the model will read.', (S, u) => {
+  mv(S, seg(u, 0, .3), 'sAsub', { s: 'ran its code → issue #42 created' });
+  fly(S, seg(u, .4, .8), 'd10', SA, CA);
+  msg(S, seg(u, .3, .7), ['server → client',
+    '{"jsonrpc":"2.0","id":7,"result":{"resultType":"complete",',
+    '  "content":[{"type":"text","text":"Created issue #42"}],"isError":false}}']);
+  hl(S, seg(u, 0, .5), 'sA');
+});
+step(7, 'The client hands the result to the host, the host gives it to the LLM, and the LLM writes the reply you see. That is one full round trip.', (S, u) => {
+  fly(S, seg(u, 0, .35), 'd11', CA, LLM); fly(S, seg(u, .4, .75), 'd12', [90, 92], YOU);
+  mv(S, seg(u, .65, .8), 'ask', { s: 'Claude: "Done. I filed issue #42."' });
+  hl(S, seg(u, .7, 1), 'you');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. The explorer: build a host setup ================= */
+(() => {
+  const svg = $('#exSvg'), out = $('#exOut'), auth = $('#showAuth');
+  const NAMES = { local: ['Files', 'Git', 'SQLite', 'Browser', 'Shell'], remote: ['Issues', 'Docs', 'CRM', 'Payments', 'Calendar'] };
+  const START = [{ kind: 'local', name: 'Files' }, { kind: 'remote', name: 'Issues' }];
+  let servers = START.map(s => ({ ...s }));
+  const MAX = 5;
+  function render() {
+    const n = servers.length, rowY = i => 78 + i * 56, H = Math.max(210, 100 + n * 56);
+    svg.setAttribute('viewBox', `0 0 680 ${H}`);
+    let g = `<defs><marker id="ahx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>`;
+    g += `<rect class="reg" x="6" y="6" width="468" height="${H - 12}" rx="12"/><text class="ts" x="18" y="24">Your computer</text>`;
+    g += `<rect class="reg" x="482" y="6" width="192" height="${H - 12}" rx="12"/><text class="ts" x="494" y="24">The internet</text>`;
+    g += `<rect class="frame" x="18" y="36" width="238" height="${H - 54}" rx="10" data-tip="The host: the AI app. It creates one MCP client per server."/><text class="ts" x="28" y="54">Host app</text>`;
+    g += `<g class="c-c3" data-tip="The model. It sees only tool descriptions and never connects to a server."><rect x="28" y="${rowY(0)}" width="74" height="44" rx="8" stroke-width=".8"/><text class="tm" x="65" y="${rowY(0) + 26}" text-anchor="middle">LLM</text></g>`;
+    servers.forEach((s, i) => {
+      const y = rowY(i), local = s.kind === 'local', sx = local ? 330 : 500, sw = local ? 130 : 160;
+      g += `<path class="arr" d="M104 ${rowY(0) + 22} C120 ${rowY(0) + 22} 120 ${y + 18} 134 ${y + 18}" opacity=".6"/>`;
+      g += `<g class="c-c1" data-tip="MCP client ${i + 1}: keeps the connection to the ${esc(s.name)} server only."><rect x="136" y="${y}" width="108" height="36" rx="7" stroke-width=".8"/><text class="tm" x="190" y="${y + 22}" text-anchor="middle">MCP client ${i + 1}</text></g>`;
+      g += `<path class="arr" d="M246 ${y + 18} L${sx - 2} ${y + 18}" marker-end="url(#ahx)"/>`;
+      g += `<text class="ts" x="${(246 + sx) / 2}" y="${y + 10}" text-anchor="middle">${local ? 'stdio' : 'Streamable HTTP'}</text>`;
+      g += `<g class="c-c2" data-tip="${local ? 'A local server. The host starts it as a subprocess and talks to it over stdin/stdout.' : 'A remote server at an https:// URL. Many users can connect to it at once.'}"><rect x="${sx}" y="${y}" width="${sw}" height="36" rx="7" stroke-width=".8"/><text class="tm" x="${sx + sw / 2}" y="${y + 22}" text-anchor="middle">${esc(s.name)} server</text></g>`;
+      if (auth.checked) g += local
+        ? `<text class="envl" x="252" y="${y + 33}" text-anchor="start" data-tip="The spec says stdio servers SHOULD NOT use the OAuth flow. They get credentials from the environment instead.">🔑 env credentials</text>`
+        : `<text class="authl" x="252" y="${y + 33}" text-anchor="start" data-tip="Authorization is optional in MCP. When an HTTP-based server supports it, it SHOULD follow the MCP authorization spec. That means OAuth 2.1, with a Bearer token on every request.">🔒 OAuth, if protected</text>`;
+    });
+    svg.innerHTML = g;
+    const l = servers.filter(s => s.kind === 'local').length, r = n - l;
+    out.textContent = `${n} server${n === 1 ? '' : 's'} → ${n} MCP client${n === 1 ? '' : 's'} · ${l} over stdio · ${r} over Streamable HTTP` + (auth.checked ? ` · ${r} can use OAuth (if the server requires auth)` : '');
+    $('#addLocal').disabled = $('#addRemote').disabled = n >= MAX; $('#rmServer').disabled = n === 0;
+  }
+  const addK = k => { if (servers.length >= MAX) return; const used = servers.map(s => s.name); servers.push({ kind: k, name: NAMES[k].find(x => !used.includes(x)) || k }); render(); };
+  $('#addLocal').onclick = () => addK('local'); $('#addRemote').onclick = () => addK('remote');
+  $('#rmServer').onclick = () => { servers.pop(); render(); };
+  auth.onchange = render;
+  $('#resetEx').onclick = () => { servers = START.map(s => ({ ...s })); auth.checked = false; render(); };
+  render();
+})();
+
+/* ================= 6. Quiz ================= */
+const QUIZ = [
+  { q: 'Claude Desktop is connected to 3 MCP servers. How many MCP clients does it run?', a: ['One shared client for all servers', 'Three: one client for each server', 'It depends on how many tools exist'], c: 1,
+    why: ['A client keeps a dedicated connection to just one server, so it cannot be shared.', 'Right. The host creates one MCP client per MCP server.', 'The number of tools does not matter. Clients are per server.'] },
+  { q: 'Who actually sends tools/call to the MCP server?', a: ['The LLM, over its own HTTP connection', 'The MCP server, which polls the model', 'The host, through its MCP client'], c: 2,
+    why: ['The model only writes a request. It has no connection to the server.', 'Servers answer requests. They do not poll the model.', 'Right. The model asks. The host decides, and its MCP client sends the request.'] },
+  { q: 'A server runs on your own computer and the host starts it. Which transport is that?', a: ['stdio: JSON lines over stdin/stdout', 'Streamable HTTP to a public URL', 'A WebSocket opened by the model'], c: 0,
+    why: ['Right. The host launches it as a subprocess, and they exchange JSON-RPC messages, one per line.', 'That is for servers reached at a URL, like the one you will build.', 'MCP does not define a WebSocket transport, and the model opens no connections.'] },
+  { q: 'What changed in the MCP spec released on 2026-07-28?', a: ['Every connection must start with initialize', 'No sessions. Each request carries its version', 'Servers must switch to the HTTP+SSE transport'], c: 1,
+    why: ['The initialize handshake was removed in this revision.', 'Right. The core is stateless. Each request carries its version and capabilities in _meta.', 'HTTP+SSE is deprecated. Streamable HTTP is the web transport.'] },
+  { q: 'Where do the spec\'s OAuth rules apply?', a: ['Inside the LLM, before every answer', 'On stdio servers, through the config file', 'On HTTP-based servers, with a Bearer token'], c: 2,
+    why: ['The model is not part of authentication.', 'stdio servers SHOULD NOT use the OAuth flow. They take credentials from the environment.', 'Right. HTTP-based transports SHOULD follow the authorization spec. Tokens go in the Authorization header.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. Sources (only pages opened) and simplifications ================= */
+const SOURCES = [
+  ['MCP docs, "Architecture overview": host, client, server, data and transport layers, primitives, stateless design (targets spec 2026-07-28)', 'https://modelcontextprotocol.io/docs/learn/architecture'],
+  ['MCP specification 2026-07-28, "Key changes" changelog (vs 2025-11-25)', 'https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx'],
+  ['MCP specification, "Transports" and the Streamable HTTP binding (revision 2026-07-28)', 'https://modelcontextprotocol.io/specification/latest/basic/transports'],
+  ['MCP specification, "stdio" transport binding (revision 2026-07-28)', 'https://modelcontextprotocol.io/specification/latest/basic/transports/stdio'],
+  ['MCP specification, "Tools": model-controlled tools, human in the loop, tools/list and tools/call examples (revision 2026-07-28)', 'https://modelcontextprotocol.io/specification/latest/server/tools'],
+  ['MCP specification, "Authorization": HTTP transports SHOULD conform; stdio SHOULD NOT and uses environment credentials (revision 2026-07-28)', 'https://modelcontextprotocol.io/specification/latest/basic/authorization'],
+  ['vercel-labs/mcp-handler README (2.x): removed server.tool(), SSE and Redis; client config with "url" vs "command"', 'https://github.com/vercel-labs/mcp-handler'],
+];
+const SIMPLIFICATIONS = [
+  'The "Issues" and "Files" servers are made up for the picture.',
+  'Messages are trimmed: the _meta envelope (protocol version, client capabilities, client info) and fields such as ttlMs and cacheScope are left out.',
+  'Clients MAY call server/discover first, so it is optional for them. Servers MUST implement it. The walkthrough shows a client that calls it.',
+  'How the LLM phrases a tool request, and how the approval prompt looks, depend on the host app. The protocol does not fix either.',
+  'The MCP-Protocol-Version header is mentioned in the caption but left out of the message panel to save space.',
+  'The USB-C analogy is a teaching device, not a technical claim.',
+  'The explorer pairs "local" with stdio and "remote" with HTTP because that is the common setup. An HTTP server can also run on your own machine (your Next.js dev server will), and a remote server can be public with no auth at all.',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+
+</script>
+</body>
+</html>

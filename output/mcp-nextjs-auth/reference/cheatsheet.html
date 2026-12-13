@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet (MCP with Next.js and authentication)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{--bg:#f7f6f2;--surface:#fffefb;--sunk:#efede6;--text:#1d1c19;--text2:#55524a;--muted:#8a867b;--border:#e3e0d6;--accent:#0f6e6a;--accent-soft:#d9efed;
+--c1f:#d9efed;--c1s:#0f6e6a;--c2f:#fbecd5;--c2s:#b86e12;--c3f:#e9e7f0;--c3s:#5a5675;--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#151513;--surface:#1e1e1b;--sunk:#262622;--text:#ecebe6;--text2:#b4b1a7;--muted:#858277;--border:#2f2f2a;--accent:#5cc2bc;--accent-soft:#173b39;
+--c1f:#173b39;--c1s:#5cc2bc;--c2f:#3b2a12;--c2s:#e8a24a;--c3f:#2a2836;--c3s:#a5a0c4;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--sans)}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:4px 0}
+h2{font-size:18px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+h2 a{font-size:13px;font-weight:400}
+.kicker{font:500 12.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{color:var(--text2);font-size:13px}
+a{color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-top:16px;break-inside:avoid}
+.todo{color:var(--muted);border-style:dashed}
+code,pre{font-family:var(--mono);font-size:12.5px}
+code{background:var(--sunk);padding:1px 5px;border-radius:4px}
+pre{background:var(--sunk);padding:10px 12px;border-radius:8px;overflow:auto;margin:8px 0}
+ul{margin:6px 0;padding-left:20px} li{margin:3px 0}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--sans);font-size:12px;fill:var(--text)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:6px 0}
+dt{font-weight:600} dd{margin:0;color:var(--text2)}
+.asof{font-size:12px;color:var(--accent);font-weight:500}
+@media print{body{background:#fff} .card{box-shadow:none}}
+/* ==== COURSE THEME v2 (pages) ==== */
+:root{--bg:#f3f5f6;--surface:#ffffff;--sunk:#e8ecef;--text:#1b2733;--text2:#526070;--muted:#7c8794;--border:#d6dce1;--border-strong:#b9c2ca;
+--accent:#1b2733;--accent-soft:#e3e8ec;--hl:#e0901f;
+--sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;--serif:var(--sans);--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#121a22;--surface:#18222c;--sunk:#202c37;--text:#e6ebef;--text2:#a9b4be;--muted:#7d8994;--border:#2a3642;--border-strong:#3b4855;
+--accent:#e6ebef;--accent-soft:#24313d;--hl:#f0a640}}
+body{-webkit-font-smoothing:antialiased}
+h1{font-weight:700;letter-spacing:-.02em}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.tag{background:none;padding:0;border-radius:0}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--text)}
+a:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+svg{border-radius:4px}
+.card{border-radius:6px}
+pre{border-radius:0 6px 6px 0;border-left:3px solid var(--text2)}
+.asof{color:var(--text2);font-weight:700}
+.track{letter-spacing:0}
+/* ==== END COURSE THEME v2 (pages) ==== */
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">Cheat sheet</div>
+<h1>MCP with Next.js and authentication</h1>
+<p class="meta">Updated 13 Dec 2026, for MCP spec 2026-07-28 and mcp-handler 2.5. <a href="../roadmap.html">Back to the roadmap</a></p>
+
+<div class="card">
+  <h2>1. What MCP is <a href="../lessons/0001-what-mcp-is.html">Lesson 1</a></h2>
+  <svg viewBox="0 0 640 90" aria-label="You, LLM inside host, MCP client, MCP server, your API">
+    <rect x="4" y="30" width="56" height="32" rx="6" fill="var(--sunk)" stroke="var(--muted)"/><text x="32" y="50" text-anchor="middle">You</text>
+    <rect x="80" y="8" width="290" height="76" rx="8" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="90" y="22" font-size="11">host app</text>
+    <rect x="92" y="30" width="96" height="32" rx="6" fill="var(--c3f)" stroke="var(--c3s)"/><text x="140" y="50" text-anchor="middle">LLM</text>
+    <rect x="250" y="30" width="110" height="32" rx="6" fill="var(--c1f)" stroke="var(--c1s)"/><text x="305" y="50" text-anchor="middle">MCP client</text>
+    <rect x="420" y="30" width="100" height="32" rx="6" fill="var(--c2f)" stroke="var(--c2s)"/><text x="470" y="50" text-anchor="middle">MCP server</text>
+    <rect x="550" y="30" width="86" height="32" rx="6" fill="var(--sunk)" stroke="var(--muted)"/><text x="593" y="50" text-anchor="middle">API / DB</text>
+    <g stroke="var(--muted)"><line x1="60" y1="46" x2="92" y2="46"/><line x1="188" y1="46" x2="250" y2="46"/><line x1="360" y1="46" x2="420" y2="46"/><line x1="520" y1="46" x2="550" y2="46"/></g>
+    <text x="219" y="40" text-anchor="middle" font-size="11">asks</text><text x="390" y="40" text-anchor="middle" font-size="11">tools/call</text>
+  </svg>
+  <ul>
+    <li>The <b>host</b> (AI app) creates <b>one MCP client per server</b>. The model only <i>asks</i>; the client <i>calls</i>.</li>
+    <li>Servers offer <b>tools</b> (actions), <b>resources</b> (data, by URI), <b>prompts</b> (templates). Messages are <b>JSON-RPC 2.0</b>.</li>
+    <li><b>stdio</b>: the host starts the server as a subprocess; JSON lines over stdin/stdout; credentials from the environment.</li>
+    <li><b>Streamable HTTP</b>: one endpoint, one POST per message; can be protected with OAuth (auth is optional).</li>
+    <li>There SHOULD always be a human in the loop who can deny a tool call.</li>
+  </ul>
+  <p class="asof">Since 2026-07-28: stateless, no <code>initialize</code>, no sessions</p>
+  <pre>POST /mcp
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: create_issue
+
+{"jsonrpc":"2.0","id":7,"method":"tools/call",
+ "params":{"name":"create_issue","arguments":{"title":"Login button broken"},
+           "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28", …}}}
+→ {"jsonrpc":"2.0","id":7,"result":{"resultType":"complete",
+     "content":[{"type":"text","text":"Created issue #42"}],"isError":false}}</pre>
+  <ul>
+    <li>Servers MUST implement <code>server/discover</code>; clients MAY call it first.</li>
+    <li>Deprecated: roots, sampling, logging, the HTTP+SSE transport, Dynamic Client Registration (use Client ID Metadata Documents).</li>
+    <li>Old tutorials still show <code>initialize</code>, <code>Mcp-Session-Id</code>, SSE, <code>server.tool()</code>. Those are pre-2026.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>2. On the wire <a href="../lessons/0002-on-the-wire.html">Lesson 2</a></h2>
+  <ul>
+    <li><b>JSON-RPC 2.0:</b> request = <code>jsonrpc, id, method, params</code> → response with the same <code>id</code> and <code>result</code> <i>or</i> <code>error</code>. Notification = no <code>id</code>, no reply.</li>
+    <li><b>stdio:</b> one message per line. stdout carries <i>only</i> MCP messages. Log to <b>stderr</b> (a stray <code>console.log</code> breaks the stream). Shutdown = the client closes stdin.</li>
+    <li><b>Streamable HTTP:</b> one endpoint, one POST per message. <code>Accept: application/json, text/event-stream</code>. Reply = JSON or a request-scoped SSE stream; a notification gets <code>202</code>. GET/DELETE → <code>405</code>.</li>
+    <li>Every request POST carries <code>MCP-Protocol-Version</code> and <code>Mcp-Method</code> (+ <code>Mcp-Name</code> for tools/call, resources/read, prompts/get). A mismatch with <code>_meta</code> → 400.</li>
+    <li>Servers MUST validate <code>Origin</code> (invalid → 403). Locally, bind to 127.0.0.1.</li>
+    <li><b>Stateless:</b> no sessions. To keep state across calls, the server mints a handle that is passed as a tool argument (a handle is a name, not a permission). MRTR: a result with <code>"input_required"</code> → the client retries with <code>inputResponses</code>.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>3. Build it in Next.js <a href="../lessons/0003-build-in-nextjs.html">Lesson 3</a></h2>
+  <pre>npm install mcp-handler@^2 @modelcontextprotocol/server@^2 zod@^4   # Node 20+
+
+// app/mcp/route.ts   (lesson 3 used app/api/mcp)
+import { createMcpHandler } from "mcp-handler";
+import { z } from "zod";
+const handler = createMcpHandler((server) => {
+  server.registerTool("create_issue",
+    { title: "Create issue", description: "Open a new issue…",
+      inputSchema: z.object({ title: z.string().min(3).max(120) }) },
+    async ({ title }, ctx) => ({ content: [{ type: "text", text: `Created: ${title}` }] }));
+});
+export { handler as GET, handler as POST };</pre>
+  <ul>
+    <li>Invalid arguments → an <code>isError</code> result, and your callback never runs. Unknown tool → JSON-RPC <code>-32602</code>.</li>
+    <li>Test: <code>npx @modelcontextprotocol/inspector</code> (needs a recent Node 22+). Claude Code: <code>claude mcp add --transport http issues http://localhost:3000/mcp</code></li>
+    <li>From old 1.x tutorials, ignore: <code>[transport]</code> route, <code>server.tool</code>, SSE, Redis, <code>basePath</code>, <code>maxDuration</code>.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>4. OAuth 2.1 in plain words <a href="../lessons/0004-oauth-plain-words.html">Lesson 4</a></h2>
+  <ul>
+    <li><b>Roles:</b> you = resource owner · MCP client = OAuth client · <b>authorization server (AS)</b> issues tokens · MCP server = resource server.</li>
+    <li><b>Access token:</b> a bearer token, so whoever holds it can use it. <b>Scope</b> = what it allows. <b>Audience</b> = which server it is for. Plus an <b>expiry</b>.</li>
+    <li>Bad, expired or wrong-audience token → <b>401</b> <code>invalid_token</code>. Valid token without the needed scope → <b>403</b> <code>insufficient_scope</code>.</li>
+    <li>OAuth grants delegated access; identity is OpenID Connect's job. The client must not read the access token.</li>
+    <li>OAuth 2.1 is still a draft (MCP pins draft 13). Implicit and password grants are removed and PKCE is built in. MCP: S256 "when technically capable".</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>5. The discovery dance <a href="../lessons/0005-discovery-dance.html">Lesson 5</a></h2>
+  <pre>POST /mcp (no token)
+→ 401  WWW-Authenticate: Bearer resource_metadata="https://issues.example.com/.well-known/oauth-protected-resource/mcp", scope="issues:read"
+GET  PRM  → { "resource": "https://issues.example.com/mcp", "authorization_servers": ["https://auth.example.com"] }
+GET  https://auth.example.com/.well-known/oauth-authorization-server   (then /.well-known/openid-configuration)</pre>
+  <ul>
+    <li>Without the header pointer: try the path-suffixed PRM URL, then the root one.</li>
+    <li>An issuer with a path (<code>/tenant1</code>) has 3 candidates in a fixed order; an issuer without a path has 2.</li>
+    <li>Checks: PRM <code>resource</code> = the URL you called (header case). AS metadata <code>issuer</code> = the issuer you used. No <code>code_challenge_methods_supported</code> → refuse.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>6. Getting the token <a href="../lessons/0006-getting-the-token.html">Lesson 6</a></h2>
+  <ul>
+    <li><b>Registration order:</b> pre-registered → <b>Client ID Metadata Document</b> (client_id = an HTTPS URL to JSON) → DCR (deprecated since 2026-07-28) → ask the user. Credentials are keyed by issuer.</li>
+    <li><b>PKCE:</b> <code>code_challenge = BASE64URL(SHA256(code_verifier))</code>; the verifier is 43–128 characters and stays with the client until the token request.</li>
+    <li><b>/authorize</b> (via the browser): response_type=code, client_id, redirect_uri, state, code_challenge, code_challenge_method=S256, scope, <b>resource</b>.</li>
+    <li><b>Callback:</b> code, state, <b>iss</b>. Check state and iss before using the code (PKCE alone does not stop mix-up attacks).</li>
+    <li><b>/token</b> (direct): grant_type=authorization_code, code, client_id, code_verifier, <b>resource</b>. OAuth 2.1 drops redirect_uri here.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>7. Handling auth in Next.js <a href="../lessons/0007-auth-in-nextjs.html">Lesson 7</a></h2>
+  <pre>// app/.well-known/oauth-protected-resource/mcp/route.ts
+const handler = protectedResourceHandler({ authServerUrls: ["https://auth.example.com"] });
+const corsHandler = metadataCorsOptionsRequestHandler();
+export { handler as GET, corsHandler as OPTIONS };
+
+// verifyToken: jose
+const JWKS = createRemoteJWKSet(new URL(process.env.JWKS_URI!)); // jwks_uri from the AS metadata
+const { payload } = await jwtVerify(token, JWKS, { issuer, audience: "https://issues.example.com/mcp" });
+
+// app/mcp/route.ts
+const authHandler = withMcpAuth(handler, verifyToken, { required: true,
+  requiredScopes: ["issues:read"], resourceMetadataPath: "/.well-known/oauth-protected-resource/mcp" });
+export { authHandler as GET, authHandler as POST };</pre>
+  <ul>
+    <li>Verify the signature, <code>iss</code>, <code>aud</code> and <code>exp</code>. Decoding a token is not verifying it.</li>
+    <li>Per-tool scope: <code>registerTool(…, { scopeChallenge: requireScopes("issues:write") })</code> → 403 before the tool runs. Set <code>resourceMetadataUrl</code> in AuthInfo.</li>
+    <li>Read the user inside a tool with <code>ctx.http?.authInfo</code> (1.x used <code>extra.authInfo</code>).</li>
+    <li><code>resourceUrl</code> means two things: the full MCP URL in protectedResourceHandler, only the origin in withMcpAuth.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>8. Security traps <a href="../lessons/0008-security-traps.html">Lesson 8</a></h2>
+  <ul>
+    <li><b>Token passthrough:</b> never forward the MCP token downstream. Use your own credentials, or get a separate token (e.g. RFC 8693).</li>
+    <li><b>Confused deputy</b> (proxy servers with a static client ID): per-client consent, exact redirect_uri, check state.</li>
+    <li><b>State handles</b> are not authentication. Verify every request, and bind handles to the user (<code>userId:handle</code>).</li>
+    <li><b>DNS rebinding:</b> the Origin and Host checks stop it (SDK helpers <code>originValidationResponse</code> / <code>hostHeaderValidationResponse</code>). Binding to 127.0.0.1 only keeps other machines out.</li>
+    <li><b>SSRF</b> in discovery; reject <code>javascript:</code> authorization URLs; keep scopes small and step up with 403.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>9. Ship it <a href="../lessons/0009-ship-it.html">Lesson 9</a></h2>
+  <ul>
+    <li><b>One string, three places:</b> the URL the client calls = PRM <code>resource</code> = the token <code>aud</code> you check. Set it from env (<code>resourceUrl</code> in protectedResourceHandler).</li>
+    <li>Claude connects from Anthropic's cloud, so you need a public HTTPS URL; localhost won't work. Add it via Customize → Connectors → Add custom connector.</li>
+    <li>Browser-based clients need CORS on both the PRM and <code>/mcp</code> (you answer the OPTIONS preflight yourself).</li>
+    <li>Preview deployments have their own URL, so the resource and audience must match it.</li>
+  </ul>
+  <p class="asof">As of Dec 2026: spec 2026-07-28 is current · next revision targeted for 2027-03-30 (roadmap, not a promise) · MCP is under the Agentic AI Foundation (Linux Foundation) since Dec 2025</p>
+</div>
+
+<div class="card">
+  <h2>Glossary</h2>
+  <dl>
+    <dt>Host</dt><dd>The AI app (Claude Desktop, Claude Code, Cursor…) holding the model and MCP clients.</dd>
+    <dt>MCP client</dt><dd>Connector inside the host; talks to exactly one server.</dd>
+    <dt>MCP server</dt><dd>Program offering tools, resources and prompts.</dd>
+    <dt>Tool</dt><dd>Action with a name, description and inputSchema (JSON Schema).</dd>
+    <dt>Resource</dt><dd>Readable data identified by a URI.</dd>
+    <dt>Prompt</dt><dd>Reusable message template.</dd>
+    <dt>Transport</dt><dd>stdio or Streamable HTTP.</dd>
+    <dt>_meta</dt><dd>Field in every request: protocol version + client capabilities.</dd>
+    <dt>Authorization server</dt><dd>Signs you in and issues access tokens (e.g. auth.example.com).</dd>
+    <dt>Access token</dt><dd>Bearer string with scope, audience and expiry; sent as <code>Authorization: Bearer …</code> on every request.</dd>
+    <dt>PRM</dt><dd>Protected Resource Metadata (RFC 9728): the server's JSON naming its authorization server(s).</dd>
+    <dt>PKCE</dt><dd>Verifier/challenge pair proving the token requester started the flow.</dd>
+    <dt>CIMD</dt><dd>Client ID Metadata Document: the client_id is an HTTPS URL to the client's JSON.</dd>
+    <dt>resource</dt><dd>The MCP server's canonical URL, sent in both requests (RFC 8707); becomes the token audience.</dd>
+    <dt>resultType</dt><dd>On every result: "complete" or "input_required".</dd>
+  </dl>
+</div>
+<p class="meta">Sources: <a href="https://modelcontextprotocol.io/docs/learn/architecture">MCP architecture</a>, <a href="https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx">2026-07-28 changelog</a>, <a href="https://modelcontextprotocol.io/specification/latest/server/tools">Tools spec</a>, <a href="https://modelcontextprotocol.io/specification/latest/basic/transports">Transports</a> · each lesson lists its full sources (all opened 13 Dec 2026)</p>
+</main>
+</body>
+</html>

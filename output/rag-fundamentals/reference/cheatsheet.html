@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG fundamentals: cheat sheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{--bg:#f7f6f2;--surface:#fffefb;--sunk:#efede6;--text:#1d1c19;--text2:#55524a;--muted:#8a867b;--border:#e3e0d6;--accent:#0f6e6a;--accent-soft:#d9efed;
+--c1f:#d9efed;--c1s:#0f6e6a;--c2f:#fbecd5;--c2s:#b86e12;--c3f:#e9e7f0;--c3s:#5a5675;--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#151513;--surface:#1e1e1b;--sunk:#262622;--text:#ecebe6;--text2:#b4b1a7;--muted:#858277;--border:#2f2f2a;--accent:#5cc2bc;--accent-soft:#173b39;
+--c1f:#173b39;--c1s:#5cc2bc;--c2f:#3b2a12;--c2s:#e8a24a;--c3f:#2a2836;--c3s:#a5a0c4;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--sans)}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:4px 0}
+h2{font-size:18px;margin:0 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+h2 a{font-size:13px;font-weight:400}
+.meta{color:var(--text2);font-size:13px}
+a{color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-top:16px;break-inside:avoid}
+code,pre{font-family:var(--mono);font-size:12.5px}
+code{background:var(--sunk);padding:1px 5px;border-radius:4px}
+pre{background:var(--sunk);padding:10px 12px;border-radius:8px;overflow:auto;margin:8px 0}
+ul,ol{margin:6px 0;padding-left:20px} li{margin:3px 0}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--sans);font-size:12px;fill:var(--text)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:6px 0}
+dt{font-weight:600} dd{margin:0;color:var(--text2)}
+.asof{font-size:12px;color:var(--accent);font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-weight:700;color:var(--text2)}
+.gloss{display:block;columns:2 300px;column-gap:28px}
+.gloss div{break-inside:avoid;margin:0 0 4px}
+.gloss dt{display:inline} .gloss dt::after{content:": "} .gloss dd{display:inline}
+.checklist li{margin:6px 0}
+.sources li{margin:2px 0;font-size:13.5px;color:var(--text2)}
+@media print{body{background:#fff} .card{box-shadow:none}}
+/* ==== COURSE THEME v2 (pages) ==== */
+:root{--bg:#f3f5f6;--surface:#ffffff;--sunk:#e8ecef;--text:#1b2733;--text2:#526070;--muted:#7c8794;--border:#d6dce1;--border-strong:#b9c2ca;
+--accent:#1b2733;--accent-soft:#e3e8ec;--hl:#e0901f;
+--sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;--serif:var(--sans);--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#121a22;--surface:#18222c;--sunk:#202c37;--text:#e6ebef;--text2:#a9b4be;--muted:#7d8994;--border:#2a3642;--border-strong:#3b4855;
+--accent:#e6ebef;--accent-soft:#24313d;--hl:#f0a640}}
+body{-webkit-font-smoothing:antialiased}
+h1{font-weight:700;letter-spacing:-.02em}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--text)}
+a:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+svg{border-radius:4px}
+.card{border-radius:6px}
+pre{border-radius:0 6px 6px 0;border-left:3px solid var(--text2)}
+.asof{color:var(--text2);font-weight:700}
+/* ==== END COURSE THEME v2 (pages) ==== */
+/* Print: light colours on white paper, tighter type, so the sheet stays at a few pages */
+@media print{
+:root{--bg:#fff;--surface:#fff;--sunk:#f0f2f4;--text:#111;--text2:#3a4450;--muted:#6b7580;--border:#c9d0d6;--border-strong:#9aa4ad;--accent:#111;
+--c1f:#d9efed;--c1s:#0f6e6a;--c2f:#fbecd5;--c2s:#b86e12;--c3f:#e9e7f0;--c3s:#5a5675;color-scheme:light}
+@page{margin:12mm}
+body{font-size:9.8px;line-height:1.38}
+main{max-width:none;padding:0}
+h1{font-size:19px} h2{font-size:13.5px;margin-bottom:4px}
+.card{padding:7px 10px;margin-top:8px;border-radius:4px}
+code,pre{font-size:9.5px}
+pre{padding:5px 8px;margin:5px 0;white-space:pre-wrap;overflow:visible}
+li{margin:1px 0} table{font-size:10px} th,td{padding:2px 6px}
+.sources li{font-size:10px}
+.gloss{columns:3;column-gap:16px;font-size:9px}
+.checklist li{margin:2px 0}
+.card{break-inside:auto} h2{break-after:avoid} li,tr,svg,.gloss div{break-inside:avoid}
+.asof{font-size:9.8px;margin:6px 0 2px} .meta{font-size:10px} ul,ol{margin:4px 0}
+svg{max-width:560px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>RAG fundamentals: cheat sheet</h1>
+<p class="meta">Updated 13 Dec 2026, for pgvector 1.0, AI SDK 7 and the Claude 5.5 models. <a href="../roadmap.html">Back to the roadmap</a></p>
+
+<div class="card">
+  <h2>1. What RAG is <a href="../lessons/0001-what-rag-is.html">Lesson 1</a></h2>
+  <svg viewBox="0 0 640 124" role="img" aria-label="Indexing ahead of time: load, chunk, embed, store into a vector index. Query time: embed the question, search the index, build the prompt, generate.">
+    <text x="4" y="30" font-size="11">ahead of time</text>
+    <rect x="96" y="12" width="88" height="30" rx="6" fill="var(--sunk)" stroke="var(--muted)"/><text x="140" y="31" text-anchor="middle">load</text>
+    <rect x="204" y="12" width="88" height="30" rx="6" fill="var(--sunk)" stroke="var(--muted)"/><text x="248" y="31" text-anchor="middle">chunk</text>
+    <rect x="312" y="12" width="88" height="30" rx="6" fill="var(--c1f)" stroke="var(--c1s)"/><text x="356" y="31" text-anchor="middle">embed</text>
+    <rect x="420" y="12" width="88" height="30" rx="6" fill="var(--sunk)" stroke="var(--muted)"/><text x="464" y="31" text-anchor="middle">store</text>
+    <rect x="532" y="34" width="104" height="44" rx="6" fill="var(--c2f)" stroke="var(--c2s)"/><text x="584" y="60" text-anchor="middle">vector index</text>
+    <text x="4" y="94" font-size="11">per question</text>
+    <rect x="96" y="76" width="88" height="30" rx="6" fill="var(--c1f)" stroke="var(--c1s)"/><text x="140" y="95" text-anchor="middle">embed</text>
+    <rect x="204" y="76" width="88" height="30" rx="6" fill="var(--c2f)" stroke="var(--c2s)"/><text x="248" y="95" text-anchor="middle">search</text>
+    <rect x="312" y="76" width="88" height="30" rx="6" fill="var(--sunk)" stroke="var(--muted)"/><text x="356" y="95" text-anchor="middle">build prompt</text>
+    <rect x="420" y="76" width="88" height="30" rx="6" fill="var(--c3f)" stroke="var(--c3s)"/><text x="464" y="95" text-anchor="middle">generate</text>
+    <g stroke="var(--muted)" fill="none"><line x1="184" y1="27" x2="204" y2="27"/><line x1="292" y1="27" x2="312" y2="27"/><line x1="400" y1="27" x2="420" y2="27"/><path d="M508 27 H584 V34"/>
+    <line x1="184" y1="91" x2="204" y2="91"/><line x1="292" y1="91" x2="312" y2="91"/><line x1="400" y1="91" x2="420" y2="91"/><path d="M584 78 V116 H248 V106" stroke-dasharray="4 3"/></g>
+  </svg>
+  <ul>
+    <li><b>RAG</b> = <b>retrieve</b> the passages most related to the question, <b>augment</b> the prompt with them, <b>generate</b> the answer from them, with citations. Named by Lewis et al. (May 2020, NeurIPS 2020).</li>
+    <li><b>Two phases:</b> indexing ahead of time (load, chunk, embed, store) and query time for each question (embed, search, build the prompt, generate).</li>
+    <li>RAG changes the <b>prompt</b>, never the model's <b>weights</b>. A wrong answer usually means a search or data problem, not a training job. Fine-tuning is the option that changes weights.</li>
+    <li>OpenAI's accuracy guide: RAG works on "context" (what the model knows), fine-tuning on the "LLM" (how consistently it behaves). RAG adds a new thing to optimise: retrieval.</li>
+    <li>Anthropic (Sep 2024): under about <b>200,000 tokens</b> (about 500 pages), you can skip RAG and put it all in the prompt, with prompt caching.</li>
+  </ul>
+  <p class="asof">Dec 2026: Claude Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 have a reliable knowledge cutoff of June 2026 and 1M-token windows</p>
+</div>
+
+<div class="card">
+  <h2>2. Tokens <a href="../lessons/0002-tokens.html">Lesson 2</a></h2>
+  <ul>
+    <li>Models read <b>token IDs</b>, not letters or words. A token is often a common word with its leading space, or part of a rarer one. Case and spaces matter.</li>
+    <li><b>BPE</b> builds the vocabulary by merging the most frequent neighbouring pieces, again and again. Frequency decides, not meaning.</li>
+    <li><b>About 4 characters, or ¾ of a word, per token</b>: OpenAI's rule of thumb for English with its tokenizer. Claude's tokenizer (Opus 4.7 and later) fits about 2.5 characters per token and gives about 30% more tokens for the same text. Rules of thumb only: count for real when it matters.</li>
+    <li><b>Budget:</b> instructions + retrieved chunks + question + answer must fit the context window, and you pay for every token. Retrieved chunks are most of the prompt, so top-k and chunk size drive both fit and bill.</li>
+    <li><b>Windows:</b> Claude 5.5 models 1M (up to 128K output) · GPT-6.x 1.05M · Gemini 4 1M input · older Claude Opus 4.5 and Haiku 4.5 200K. Embedding models are smaller: text-embedding-3 takes 8,192 tokens per input.</li>
+    <li><b>Prices:</b> Claude Sonnet 5.5 $2 per million input tokens, $10 per million output · Opus 5.5 $4 / $20.</li>
+  </ul>
+  <pre>pip install tiktoken
+import tiktoken
+enc = tiktoken.get_encoding("o200k_base")
+text = "How do I export my notes to PDF?"
+print(len(text), len(enc.encode(text)))   # 32 9</pre>
+  <ul>
+    <li>For Claude, use Anthropic's token counting endpoint instead: free (rate-limited), returns an estimate that includes message formatting.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>3. Embeddings <a href="../lessons/0003-embeddings.html">Lesson 3</a></h2>
+  <ul>
+    <li>An <b>embedding</b> is a fixed-length list of numbers that stands for a text's meaning. The model fixes the length: a 5-word and a 500-word chunk get the same size vector.</li>
+    <li><b>Cosine similarity</b> = a·b / (|a| |b|): 1 = same direction, 0 = at right angles. For length-1 (normalized) vectors, such as OpenAI's and Voyage's, cosine equals the dot product, and cosine and Euclidean distance give the same ranking.</li>
+    <li>Embed questions and documents with the <b>same model</b>, using query and document modes when it has them (Voyage <code>input_type</code>; E5 wants <code>"query: "</code> and <code>"passage: "</code>). Changing model means re-embedding everything.</li>
+    <li>A similarity score <b>ranks</b> results. It is not the probability that a result is relevant.</li>
+    <li>Embeddings catch paraphrases but can miss exact codes and IDs (Anthropic's "TS-999" example). Keyword search covers that gap.</li>
+    <li><b>Matryoshka</b> models let you keep only the first part of a vector. If you shorten one yourself, scale it back to length 1.</li>
+  </ul>
+  <table>
+    <tr><th>Model (Dec 2026)</th><th>Default size (options)</th><th>Max input</th></tr>
+    <tr><td>Voyage voyage-4-large / voyage-4 / voyage-4-lite</td><td>1,024 (256, 512, 2,048)</td><td>32,000 tokens</td></tr>
+    <tr><td>OpenAI text-embedding-3-small / -large</td><td>1,536 / 3,072 (shortenable)</td><td>8,192 tokens</td></tr>
+    <tr><td>Cohere embed-v5.0-pro / -fast</td><td>2,048 (256 to 1,536)</td><td>128k tokens</td></tr>
+    <tr><td>Google gemini-embedding-2 (multimodal)</td><td>3,072 (128 to 3,072)</td><td>8,192 tokens</td></tr>
+    <tr><td>Qwen3-Embedding-8B (open weights)</td><td>up to 4,096 (32 to 4,096)</td><td>32K tokens</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>4. Chunking <a href="../lessons/0004-chunking.html">Lesson 4</a></h2>
+  <ul>
+    <li><b>Why chunk:</b> embedding input limits, sharper matches (one idea per vector) and the prompt budget. Anthropic: chunks are "usually no more than a few hundred tokens".</li>
+    <li><b>Check the unit</b> before you copy a default:</li>
+  </ul>
+  <table>
+    <tr><th>Tool</th><th>Chunk size</th><th>Overlap</th><th>Unit</th></tr>
+    <tr><td>OpenAI file search</td><td>800</td><td>400</td><td>tokens (size 100 to 4,096; overlap at most half)</td></tr>
+    <tr><td>LlamaIndex defaults</td><td>1,024</td><td>20</td><td>tokens</td></tr>
+    <tr><td>LangChain TextSplitter base</td><td>4,000</td><td>200</td><td>characters (<code>length_function=len</code>)</td></tr>
+  </table>
+  <ul>
+    <li><b>Recursive splitting</b> (LangChain's recommended default) tries <code>"\n\n"</code>, <code>"\n"</code>, <code>" "</code>, <code>""</code> in order. Use <code>from_tiktoken_encoder(...)</code> to count tokens.</li>
+    <li><b>Bigger is not better:</b> in Chroma's 2024 study, 800 tokens with 400 overlap gave recall 87.9 and the lowest precision (1.4); a recursive splitter at 200 with no overlap gave recall 88.1, precision 7.0. Measure on your data.</li>
+    <li><b>Overlap</b> keeps a key sentence whole but repeats text: more to embed, store and send. Store <b>metadata</b> with every chunk (source, title, section, last updated).</li>
+    <li><b>Contextual Retrieval</b> (Anthropic, Sep 2024): an LLM writes a 50 to 100 token context for each chunk, added before embedding and BM25 indexing; about $1.02 per million document tokens with prompt caching. <b>Parent-child:</b> search small chunks, return the parent (LlamaIndex hierarchy 2,048 / 512 / 128 tokens).</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>5. Indexing <a href="../lessons/0005-indexing.html">Lesson 5</a></h2>
+  <ul>
+    <li>"Indexing" means two things: the <b>pipeline</b> that loads, parses, chunks, embeds and stores, and the <b>vector index</b> that makes search fast.</li>
+    <li><b>Exact kNN</b> (no index) compares the query with every vector: perfect recall, cost grows with every chunk. An <b>ANN</b> index (HNSW, IVFFlat) "trades some recall for speed". An index makes search faster, not more accurate.</li>
+    <li><b>pgvector HNSW defaults:</b> <code>m = 16</code>, <code>ef_construction = 64</code> (build time, shape the graph), <code>hnsw.ef_search = 40</code> (query time, your recall-versus-speed dial).</li>
+    <li><b>Limits:</b> a vector column holds up to 16,000 dimensions, an index up to 2,000 (<code>halfvec</code>: 4,000). pgvector 1.0 needs Postgres 15+.</li>
+    <li><b>Measured</b> (Faiss, 1M SIFT vectors): HNSW efSearch 16 found the true nearest for 87.4% of queries at 0.011 ms; efSearch 128 reached 98.9% at 0.059 ms.</li>
+    <li><b>IVFFlat:</b> lists = rows / 1000 up to 1M rows, sqrt(rows) above; create it after the table has data. <b>New embedding model:</b> re-embed every chunk and rebuild the index (new column, new index, switch queries, drop the old).</li>
+  </ul>
+  <pre>CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops)
+  WITH (m = 16, ef_construction = 64);   -- the defaults, written out
+BEGIN;
+SET LOCAL hnsw.ef_search = 100;           -- more candidates, better recall
+SELECT id, title FROM chunks
+ORDER BY embedding &lt;=&gt; $1               -- &lt;=&gt; is cosine distance
+LIMIT 5;
+COMMIT;</pre>
+  <p class="asof">pgvector 1.0.0 (8 Dec 2026): HNSW iterative index scans on by default (filtered queries keep scanning up to hnsw.max_scan_tuples), IVFFlat probes default to sqrt(lists)</p>
+</div>
+
+<div class="card">
+  <h2>6. Retrieval <a href="../lessons/0006-retrieval.html">Lesson 6</a></h2>
+  <ul>
+    <li><b>Vector search</b> wins on meaning and paraphrases and can miss exact codes. <b>BM25</b> wins on exact words: rare terms count most, repeats saturate, long chunks are scaled down. <b>Hybrid</b> runs both and merges.</li>
+    <li><b>BM25 defaults</b> (Elasticsearch): <code>k1 = 1.2</code> (how fast repeats saturate), <code>b = 0.75</code> (how much chunk length matters).</li>
+    <li><b>RRF:</b> score(d) = Σ 1 / (k + rank), ranks from 1, <b>k = 60</b> (Cormack et al., SIGIR 2009; a convention, not a tuned optimum). This k is a smoothing constant, not the top-k. Qdrant ranks from 0 with a default k of 2.</li>
+    <li>Anthropic's tests: contextual embeddings cut top-20 retrieval failures by 35%; adding contextual BM25 raised the cut to 49%.</li>
+    <li><b>Filters</b> on an ANN index run after the index scan: check they still return enough rows. For filters that match few rows, a B-tree index on the filter column plus exact search can work well.</li>
+    <li><b>Query rewriting:</b> Rewrite-Retrieve-Read (2023) rewrites the question first; HyDE (Dec 2022) embeds an LLM-written hypothetical answer and retrieves real chunks near it.</li>
+  </ul>
+  <pre>export function rrf(lists: string[][], k = 60): [string, number][] {
+  const score = new Map&lt;string, number&gt;();
+  for (const list of lists)
+    list.forEach((id, i) =&gt; score.set(id, (score.get(id) ?? 0) + 1 / (k + i + 1)));
+  return [...score].sort((a, b) =&gt; b[1] - a[1]);
+}
+// rrf([vectorIds, bm25Ids]).slice(0, 5)</pre>
+</div>
+
+<div class="card">
+  <h2>7. Reranking and the prompt <a href="../lessons/0007-reranking-and-prompt.html">Lesson 7</a></h2>
+  <ul>
+    <li><b>Bi-encoder</b> (embedding search) scores question and chunk separately: fast, a little blunt. A <b>cross-encoder reranker</b> reads them together: slower, more precise, so use it only on a short list. It cannot rescue a chunk search never returned.</li>
+    <li><b>Retrieve many, rerank, keep few:</b> Anthropic retrieved 150, reranked and kept 20; 20 chunks beat 10 or 5. All three steps together cut top-20 failures by 67%. Test your own numbers.</li>
+    <li><b>Best chunks first.</b> Lost in the Middle: GPT-3.5-Turbo scored 75.8% with the answer document 1st of 20, 53.8% with it 10th, below its 56.1% with no documents.</li>
+    <li><b>Context assembly:</b> choose, deduplicate (before counting tokens), order, give each chunk an id, add instructions: answer only from the sources, say "I don't know", cite ids.</li>
+    <li><b>Rerankers (Dec 2026):</b> Cohere rerank-v5.0-pro / -fast and Voyage rerank-3 / rerank-3-lite, $0.05 / $0.02 per million tokens. Open weights: bge-reranker-v2-m3 (Apache-2.0). Classic cross-encoder scores are raw numbers, not probabilities.</li>
+    <li><b>Claude citations:</b> pass chunks as <code>search_result</code> blocks with citations enabled; the answer returns <code>cited_text</code> and the source index. Off by default; cannot be combined with structured outputs.</li>
+  </ul>
+  <pre>&lt;instructions&gt;
+Answer the question using only the sources below.
+If the sources do not contain the answer, say "I don't know".
+After each sentence, cite the source id in brackets, like [1].
+&lt;/instructions&gt;
+&lt;sources&gt;
+&lt;source id="1" title="Export your notes › Export to PDF"&gt;…&lt;/source&gt;
+&lt;/sources&gt;
+Question: How do I export my notes to PDF?
+
+// AI SDK: rerank 150 candidates, keep 20
+const { rerankedDocuments } = await rerank({
+  model: cohere.reranking('rerank-v5.0-pro'),
+  documents: candidateChunks, query, topN: 20 });</pre>
+</div>
+
+<div class="card">
+  <h2>8. Evaluating RAG <a href="../lessons/0008-evaluating-rag.html">Lesson 8</a></h2>
+  <ul>
+    <li>Keep a <b>golden dataset</b> (fixed questions with expected sources, often reference answers) and run it after every change. Score <b>finding</b> and <b>answering</b> separately.</li>
+    <li><b>Recall@k</b> = relevant chunks in the top k ÷ all relevant chunks. <b>Precision@k</b> = relevant in the top k ÷ k. <b>MRR</b> = average of 1 ÷ rank of the first relevant result. <b>nDCG</b> (0 to 1): each hit counts 1 / log2(rank + 1), compared with the best possible order.</li>
+    <li>Example: 2 relevant chunks, found at ranks 2 and 4 of 5. Recall@3 = 0.50, recall@5 = 1.00, precision@3 = 0.33, reciprocal rank = 0.50, nDCG = 0.65. A larger k never lowers recall.</li>
+    <li><b>Faithfulness</b> (Ragas) = supported claims ÷ all claims in the answer. Response relevancy checks the answer addresses the question, not its facts. Context precision and context recall also score retrieval.</li>
+    <li>Anthropic's retrieval <b>failure rate</b> = 1 − recall@20.</li>
+    <li><b>LLM judges</b> have position, verbosity and self-enhancement bias (GPT-4 agreed with humans over 80% of the time). Grade with a different model, a detailed rubric, constrained output and many questions.</li>
+  </ul>
+  <p class="asof">Dec 2026: Ragas 0.4.4 (use ragas.metrics.collections), DeepEval 4.3.7, TruLens 2.17.1 ("RAG triad")</p>
+</div>
+
+<div class="card">
+  <h2>9. Build it in Next.js <a href="../lessons/0009-build-in-nextjs.html">Lesson 9</a></h2>
+  <pre>pnpm add ai @ai-sdk/anthropic pg          # dev: @types/pg tsx
+# .env.local: DATABASE_URL, VOYAGE_API_KEY, ANTHROPIC_API_KEY
+npx tsx --env-file=.env.local scripts/ingest.ts
+
+-- db/schema.sql
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE chunks (id bigserial PRIMARY KEY, doc_title text NOT NULL,
+  doc_url text NOT NULL, content text NOT NULL,
+  embedding vector(1024) NOT NULL);          -- voyage-4 default size
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+
+// lib/embed.ts: POST https://ai.mongodb.com/v1/embeddings, Bearer VOYAGE_API_KEY
+{ model: 'voyage-4', input: texts, input_type: 'document' | 'query', output_dimension: 1024 }
+
+// app/api/ask/route.ts
+export async function POST(req: Request) {
+  const { question } = await req.json();
+  const [q] = await embed([question], 'query');
+  const { rows } = await pool.query(
+    `SELECT doc_title, doc_url, content, embedding &lt;=&gt; $1::vector AS distance
+       FROM chunks ORDER BY embedding &lt;=&gt; $1::vector LIMIT 3`, [toVector(q)]);
+  const sources = rows.map((r, i) =&gt;
+    `&lt;source id="${i + 1}" title="${r.doc_title}"&gt;\n${r.content}\n&lt;/source&gt;`).join('\n');
+  const { text } = await generateText({
+    model: anthropic('claude-sonnet-5-5'),
+    instructions: 'Answer only from the sources and cite them like [1]. ' +
+      'If the sources do not contain the answer, say you do not know.',
+    prompt: `${sources}\n\nQuestion: ${question}` });
+  return Response.json({ answer: text, sources: rows.map((r, i) =&gt; ({ id: i + 1, ...r })) });
+}</pre>
+  <ul>
+    <li><b>One model, one dimension everywhere:</b> <code>vector(1024)</code> = <code>output_dimension: 1024</code> = voyage-4. Docs use <code>input_type: "document"</code>, questions <code>"query"</code>.</li>
+    <li><code>&lt;=&gt;</code> is cosine distance: smaller means closer. <code>toVector</code> is <code>JSON.stringify(v)</code>, since pgvector reads <code>'[0.1,0.2,0.3]'</code>.</li>
+    <li><b>AI SDK 7</b> (ai 7.1.5): Node.js 22+, ESM-only; <code>system</code> is now <code>instructions</code>. Streaming: <code>streamText</code>.</li>
+    <li><b>Voyage</b> is under MongoDB: create a "model API key" in Atlas. One request takes up to 1,000 texts and, for voyage-4, 320K tokens.</li>
+    <li><b>Model IDs:</b> <code>claude-sonnet-5-5</code> ($2 per million input), <code>claude-haiku-5-5</code> (cheapest: $0.10 for prompts up to 100K tokens), <code>claude-opus-5-5</code>.</li>
+    <li>Return the <b>sources</b> with the answer: users can check it and you can debug retrieval.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>10. Where RAG stands now <a href="../lessons/0010-where-rag-stands.html">Lesson 10</a></h2>
+  <ul>
+    <li><b>Options, simplest first:</b> long context (no retrieval) · plain RAG (top-k vector search) · hybrid + rerank · contextual retrieval · agentic retrieval · GraphRAG. They stack.</li>
+    <li><b>Under about 200K tokens:</b> consider no RAG; put it all in the prompt and cache it (cache reads cost 5% of the Sonnet 5.5 input price). <b>Above that, retrieve:</b> a 1M window still charges for every token, and long inputs degrade.</li>
+    <li><b>Context Rot</b> (Chroma, Jul 2025, 18 models): focused inputs of about 300 tokens beat full inputs of about 113K on LongMemEval.</li>
+    <li><b>Anthropic's stack</b> (Sep 2024): contextual embeddings −35%, + contextual BM25 −49%, + reranker −67% top-20 failures (5.7% down to 1.9%).</li>
+    <li><b>Agentic retrieval:</b> search becomes a tool the model calls, possibly several times. Costs more model calls; cap the steps (Vercel's guide: <code>stopWhen: isStepCount(5)</code>).</li>
+    <li><b>GraphRAG</b> (Microsoft): LLM-built knowledge graph for whole-corpus, "connect the dots" questions; modes Global, Local, DRIFT, Basic. Indexing costs more than embedding alone.</li>
+    <li><b>Managed:</b> OpenAI file search (800 / 400 tokens, semantic + keyword, $0.10 per GB per day after the first free GB). Anthropic has no embedding model or managed vector store: pass results as documents or <code>search_result</code> blocks.</li>
+  </ul>
+  <p class="asof">Still debated (Dec 2026): long context vs RAG. Li et al. (Dec 2024) found long context generally better on QA benchmarks; Chroma (Jul 2025) points the other way for long, noisy inputs. Test on your own data.</p>
+</div>
+
+<div class="card">
+  <h2>Debugging a bad answer <a href="../lessons/0008-evaluating-rag.html">Lesson 8</a></h2>
+  <ol class="checklist">
+    <li><b>Was the right chunk retrieved at all?</b> If not, no prompt change can help. Fix search, and measure it with recall@k.</li>
+    <li><b>Did it reach the prompt?</b> Reranking, the top-k cut and the token budget can all drop it. Check the prompt you logged.</li>
+    <li><b>Did the answer stay faithful to it?</b> If not, tighten the prompt rules (answer only from sources, say "I don't know", cite ids) or try another model. Measure with faithfulness.</li>
+    <li><b>Keep the evidence:</b> return the sources with every answer and log each row's distance (lesson 9), so the next bad answer can be traced the same way.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <div><dt>Agentic retrieval</dt><dd>The model decides when and what to search, through a tool.</dd></div>
+    <div><dt>ANN</dt><dd>Approximate nearest neighbour search: much faster, may miss some neighbours.</dd></div>
+    <div><dt>BM25</dt><dd>Keyword ranking from term frequency, rarity (IDF) and chunk length.</dd></div>
+    <div><dt>BPE</dt><dd>Byte pair encoding: build tokens by repeatedly merging the most frequent pair.</dd></div>
+    <div><dt>Bi-encoder</dt><dd>Embeds the question and each chunk separately, then compares vectors.</dd></div>
+    <div><dt>Chunk</dt><dd>A short passage cut from a document; the unit RAG searches and pastes.</dd></div>
+    <div><dt>Context assembly</dt><dd>Choosing, deduplicating, ordering and formatting the chunks in the prompt.</dd></div>
+    <div><dt>Context rot</dt><dd>Chroma's name for performance changing as input length grows.</dd></div>
+    <div><dt>Context window</dt><dd>The most tokens a model handles in one request, prompt and answer together.</dd></div>
+    <div><dt>Contextual Retrieval</dt><dd>Anthropic's method: add an LLM-written context to each chunk before indexing.</dd></div>
+    <div><dt>Cosine similarity</dt><dd>A score from the angle between two vectors: 1 = same direction, 0 = at right angles.</dd></div>
+    <div><dt>Cross-encoder</dt><dd>Reads the question and one chunk together and outputs one relevance score.</dd></div>
+    <div><dt>Embedding</dt><dd>A list of numbers that captures what a piece of text means.</dd></div>
+    <div><dt>Faithfulness</dt><dd>Share of the answer's claims supported by the retrieved context.</dd></div>
+    <div><dt>Fine-tuning</dt><dd>Training a model further on examples, which changes its weights.</dd></div>
+    <div><dt>Golden dataset</dt><dd>Fixed test questions with expected sources and, often, reference answers.</dd></div>
+    <div><dt>GraphRAG</dt><dd>Retrieval over an LLM-built knowledge graph and its community summaries.</dd></div>
+    <div><dt>Hallucination</dt><dd>A confident answer that is wrong or not backed by the given context.</dd></div>
+    <div><dt>HNSW</dt><dd>A layered graph index; a search walks from the top layer down to layer 0.</dd></div>
+    <div><dt>Hybrid search</dt><dd>Running vector and keyword search and merging the results.</dd></div>
+    <div><dt>HyDE</dt><dd>Search with the embedding of an LLM-written hypothetical answer.</dd></div>
+    <div><dt>IDF</dt><dd>Inverse document frequency: rare words get a higher weight.</dd></div>
+    <div><dt>Indexing</dt><dd>The ahead-of-time phase: load, parse, chunk, embed, store.</dd></div>
+    <div><dt>input_type</dt><dd>Voyage field: "document" for stored text, "query" for questions.</dd></div>
+    <div><dt>IVFFlat</dt><dd>An index that groups vectors into lists and searches only the closest few (probes).</dd></div>
+    <div><dt>k1, b</dt><dd>BM25 settings: how fast repeats saturate, and how much chunk length matters.</dd></div>
+    <div><dt>kNN (exact)</dt><dd>Compare the query with every vector and keep the k closest.</dd></div>
+    <div><dt>Knowledge cutoff</dt><dd>The date a model's training data ends.</dd></div>
+    <div><dt>Late chunking</dt><dd>Embed the whole document first, then split into chunk vectors.</dd></div>
+    <div><dt>LLM-as-judge</dt><dd>Using an LLM to grade outputs against a rubric.</dd></div>
+    <div><dt>Lost in the middle</dt><dd>The 2023 finding that models used the start and end of a long context better than the middle.</dd></div>
+    <div><dt>m, ef_construction, ef_search</dt><dd>HNSW links per vector; candidate list size while building; candidate list size while searching.</dd></div>
+    <div><dt>Matryoshka</dt><dd>Training that lets you shorten a vector by keeping its first numbers.</dd></div>
+    <div><dt>Metadata</dt><dd>Extra fields stored with a chunk, such as source, title and section.</dd></div>
+    <div><dt>MRR</dt><dd>Mean reciprocal rank: the average of 1 ÷ rank of the first relevant result.</dd></div>
+    <div><dt>MTEB</dt><dd>Massive Text Embedding Benchmark, the standard public test for embedding models.</dd></div>
+    <div><dt>nDCG</dt><dd>A 0 to 1 score that rewards relevant results more the higher they rank.</dd></div>
+    <div><dt>Normalized</dt><dd>Scaled to length 1; cosine then equals the dot product.</dd></div>
+    <div><dt>output_dimension</dt><dd>Voyage field that sets the vector length (256, 512, 1024 or 2048 for voyage-4).</dd></div>
+    <div><dt>Overlap</dt><dd>Text repeated between neighbouring chunks.</dd></div>
+    <div><dt>Parent-child</dt><dd>Search small chunks, then return their larger parent section.</dd></div>
+    <div><dt>Precision@k</dt><dd>Share of the top k results that are relevant.</dd></div>
+    <div><dt>Quantization</dt><dd>Storing vectors with fewer bits to save memory, at some cost in accuracy.</dd></div>
+    <div><dt>Query time</dt><dd>The per-question phase: embed, search, build the prompt, generate.</dd></div>
+    <div><dt>RAG</dt><dd>Retrieval-augmented generation: search your docs, add the results to the prompt, answer from them.</dd></div>
+    <div><dt>Recall (index)</dt><dd>The share of the true nearest vectors that a search returns.</dd></div>
+    <div><dt>Recall@k</dt><dd>Share of all relevant chunks that appear in the top k results.</dd></div>
+    <div><dt>Recursive splitting</dt><dd>Cut at the biggest natural break first (paragraphs), then lines, words, characters.</dd></div>
+    <div><dt>Reranker</dt><dd>A model, usually a cross-encoder, that reorders a short list of search results.</dd></div>
+    <div><dt>RRF</dt><dd>Reciprocal Rank Fusion: merge ranked lists with 1 / (k + rank).</dd></div>
+    <div><dt>Semantic chunking</dt><dd>Cutting where the meaning between sentences shifts, judged with embeddings.</dd></div>
+    <div><dt>Token</dt><dd>A small piece of text that a model reads and writes.</dd></div>
+    <div><dt>Tokenizer</dt><dd>The program that turns text into token IDs and back.</dd></div>
+    <div><dt>Top-k</dt><dd>The k best-ranked results a search returns.</dd></div>
+    <div><dt>Vector index</dt><dd>A structure built from stored vectors that makes nearest-vector search fast.</dd></div>
+    <div><dt>vector_cosine_ops</dt><dd>Tells a pgvector HNSW index to use cosine distance.</dd></div>
+    <div><dt>Weights</dt><dd>The numbers inside a model that training sets. RAG never changes them.</dd></div>
+    <div><dt>&lt;=&gt;</dt><dd>pgvector's cosine distance operator. Smaller means closer.</dd></div>
+  </dl>
+</div>
+
+<div class="card">
+  <h2>Sources</h2>
+  <ul class="sources">
+    <li><a href="https://arxiv.org/abs/2005.11401">Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"</a> (May 2020; NeurIPS 2020)</li>
+    <li><a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic, "Introducing Contextual Retrieval"</a> (19 Sep 2024)</li>
+    <li><a href="https://platform.claude.com/docs/en/about-claude/models/overview">Claude Docs, Models overview</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">Token counting</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/search-results">Search results</a> and <a href="https://platform.claude.com/docs/en/build-with-claude/citations">Citations</a> (read 13 Dec 2026)</li>
+    <li><a href="https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them">OpenAI Help, "What are tokens and how to count them"</a> (updated Dec 2026) and <a href="https://github.com/openai/tiktoken">tiktoken</a> (0.14.0, run 13 Dec 2026)</li>
+    <li><a href="https://developers.openai.com/api/docs/guides/embeddings">OpenAI, Vector embeddings guide</a> and <a href="https://developers.openai.com/api/docs/guides/retrieval">Retrieval guide</a> (read 13 Dec 2026)</li>
+    <li><a href="https://www.trychroma.com/research/evaluating-chunking">Chroma, "Evaluating Chunking Strategies for Retrieval"</a> (3 Jul 2024) and <a href="https://www.trychroma.com/research/context-rot">"Context Rot"</a> (14 Jul 2025)</li>
+    <li><a href="https://github.com/pgvector/pgvector">pgvector README and CHANGELOG</a> (v1.0.0, 8 Dec 2026)</li>
+    <li><a href="https://arxiv.org/abs/1603.09320">Malkov and Yashunin, HNSW</a> (2016, rev. 2018) and <a href="https://github.com/facebookresearch/faiss/wiki/Indexing-1M-vectors">Faiss wiki, "Indexing 1M vectors"</a> (read 13 Dec 2026)</li>
+    <li><a href="https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf">Cormack, Clarke and Büttcher, Reciprocal Rank Fusion</a> (SIGIR 2009) and <a href="https://www.elastic.co/docs/reference/elasticsearch/index-settings/similarity">Elastic, Similarity settings</a> (read 13 Dec 2026)</li>
+    <li><a href="https://arxiv.org/abs/2307.03172">Liu et al., "Lost in the Middle"</a> (2023; TACL)</li>
+    <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/">Ragas, Available metrics</a> (read 13 Dec 2026) and <a href="https://arxiv.org/abs/2306.05685">Zheng et al., "Judging LLM-as-a-Judge"</a> (Jun 2023)</li>
+    <li><a href="https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0">AI SDK, "Migrate AI SDK 6.x to 7.0"</a> and <a href="https://www.mongodb.com/docs/api/doc/atlas-embedding-and-reranking-api/operation/operation-createembedding">MongoDB, "Create text embeddings"</a> (read 13 Dec 2026)</li>
+    <li><a href="https://microsoft.github.io/graphrag/">Microsoft GraphRAG documentation</a> (read 13 Dec 2026)</li>
+  </ul>
+  <p class="meta">Each lesson lists its full sources, all opened 13 Dec 2026.</p>
+</div>
+</main>
+</body>
+</html>

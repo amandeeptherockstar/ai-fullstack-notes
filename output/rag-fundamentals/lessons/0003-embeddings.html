@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>Embeddings: meaning as numbers (RAG fundamentals)</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+/* lesson 3 additions */
+table.models{width:100%;border-collapse:collapse;font:400 15px/1.4 var(--sans);margin:12px 0}
+table.models th,table.models td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+table.models th{font-weight:700;color:var(--text2);font-size:14px}
+table.models td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+#exSvg .qdot{cursor:grab;touch-action:none} #exSvg .qdot:active{cursor:grabbing}
+.rank{font:400 15px/1.5 var(--sans);margin:8px 0 0;padding-left:22px}
+.rank li{margin:2px 0} .rank .sc{font-family:var(--mono);font-size:14px}
+.rank li.in{font-weight:700} .rank li.out{color:var(--text2)}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>Embeddings: meaning as numbers</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 3 of 10</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~15 min</span>
+  <span class="tag">Needs: Lesson 2 (tokens)</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> explain what an embedding is, work out a cosine similarity by hand on a tiny example, and say why questions and documents must go through the same embedding model.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>How can search tell that two texts mean the same thing?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 230" role="img" aria-label="The question and three help articles go through an embedding model. Each becomes a point on a meaning map. The question lands next to the Export your notes article.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <g class="c-gray" data-tip="The user's question. It goes through the same model as the articles."><rect x="14" y="14" width="180" height="44" rx="8" stroke-width=".8"/><text class="tm" x="104" y="32" text-anchor="middle">How do I export my</text><text class="tm" x="104" y="49" text-anchor="middle">notes to PDF?</text></g>
+    <g class="c-c2" data-tip="A help-center article: the place where the answer really is."><rect x="14" y="78" width="180" height="36" rx="8" stroke-width=".8"/><text class="tm" x="104" y="101" text-anchor="middle">Export your notes</text></g>
+    <g class="c-c2" data-tip="Another article. It is about plans and payments."><rect x="14" y="128" width="180" height="36" rx="8" stroke-width=".8"/><text class="tm" x="104" y="151" text-anchor="middle">Billing FAQ</text></g>
+    <g class="c-c2" data-tip="Another article. It is about signing in."><rect x="14" y="178" width="180" height="36" rx="8" stroke-width=".8"/><text class="tm" x="104" y="201" text-anchor="middle">Reset your password</text></g>
+    <path class="arr" d="M196 36 C220 36, 222 104, 236 112" marker-end="url(#ah0)"/>
+    <path class="arr" d="M196 120 L236 120"/>
+    <path class="arr" d="M196 146 C216 146, 220 130, 236 126"/>
+    <path class="arr" d="M196 196 C222 196, 222 136, 236 130"/>
+    <text class="ts" x="291" y="84" text-anchor="middle">embeds</text>
+    <g class="c-c1" data-tip="An embedding model: a neural network that turns text into a fixed-length list of numbers (a vector)."><rect x="238" y="94" width="106" height="52" rx="8" stroke-width=".8"/><text class="tm" x="291" y="116" text-anchor="middle">embedding</text><text class="tm" x="291" y="133" text-anchor="middle">model</text></g>
+    <path class="arr" d="M346 120 L384 120" marker-end="url(#ah0)"/><text class="ts" x="365" y="110" text-anchor="middle">places</text>
+    <rect class="frame" x="388" y="14" width="280" height="204" rx="6" data-tip="A sketch of the meaning space. Real vectors have hundreds or thousands of numbers, so this is a 2D picture of the idea."/>
+    <text class="ts" x="398" y="32">meaning map (2D sketch)</text>
+    <line x1="586" y1="94" x2="612" y2="66" stroke="var(--c1-stroke)" stroke-width="1.6" stroke-dasharray="3 3"/>
+    <g data-tip="The vector for the Export your notes article."><circle cx="614" cy="64" r="7" fill="var(--c1-stroke)"/><text class="tm" x="602" y="50" text-anchor="end">Export your notes</text></g>
+    <g data-tip="The vector for the question. It lands next to the export article, though the texts share few exact words."><circle cx="584" cy="96" r="7" fill="var(--gray-stroke)"/><text class="tm" x="572" y="112" text-anchor="end">your question</text></g>
+    <g data-tip="The vector for the Billing FAQ. It sits far from the question."><circle cx="436" cy="150" r="7" fill="var(--c1-stroke)"/><text class="tm" x="448" y="154">Billing FAQ</text></g>
+    <g data-tip="The vector for Reset your password. It also sits far from the question."><circle cx="492" cy="196" r="7" fill="var(--c1-stroke)"/><text class="tm" x="504" y="200">Reset your password</text></g>
+    <text class="ts" x="664" y="120" text-anchor="end">close = similar</text>
+  </svg>
+  <figcaption><b>The whole idea in one picture.</b> The embedding model turns every text into a point. Searching then means finding the points nearest to the question.</figcaption>
+</figure>
+<p class="answer">An embedding model turns each piece of text into a list of numbers of a fixed length. Texts with similar meanings get lists that point in a similar direction. So to find the right article, you find the vectors nearest to the question's vector.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>A map where similar meanings sit close together</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>An embedding is a list of numbers that stands for what a piece of text means.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>Think of map coordinates. Every text gets a position on a "meaning map". Texts about exporting end up in one neighbourhood, and texts about billing end up in another. To find the article for a question, you look up which articles are the question's nearest neighbours.</p><p class="breaks">Where the analogy breaks: a map has 2 directions, but an embedding has hundreds or thousands. voyage-4, for example, gives 1,024 by default. Also, on a map you measure distance in metres. With embeddings, the usual measure is the <i>angle</i> between two vectors, as you will see.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>An <span class="term" data-tip="An embedding model is a neural network that reads text and outputs a vector. Examples: voyage-4, text-embedding-3-small.">embedding model</span> reads a text as tokens, which you met in lesson 2, and outputs a <span class="term" data-tip="A vector is an ordered list of numbers. Here it holds the embedding of one text.">vector</span>. A vector is a list of numbers, and the model decides how long it is. Each number is one <span class="term" data-tip="A dimension is one position in the vector. A 1,024-dimension vector holds 1,024 numbers.">dimension</span>. A 5-word chunk and a 500-word chunk get vectors of the same length. To compare two texts, you compare their vectors, usually with a measure called <span class="term" data-tip="Cosine similarity measures the angle between two vectors. 1 means the same direction. 0 means at right angles.">cosine similarity</span>. Anthropic's docs put it this way: text embeddings are "numerical representations of text that let you measure semantic similarity". Anthropic does not offer an embedding model itself and points to Voyage AI.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>From three help articles to a ranked match</h2>
+<p>Press <b>Play</b>. The animation stops after each step so you have time to read. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, and <span class="mono">←</span> replays the current step. Hover over any shape for a short explanation.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 470" role="img" aria-label="Animated walkthrough: three chunks become vectors, the vectors are drawn as arrows, a question is embedded, and cosine similarity ranks the chunks."><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Move the question and watch its neighbours change</h2>
+<p class="predict"><b>Predict first:</b> pick "Can I get my notes out as a PDF file?". This question never uses the word "export". Will an export chunk still rank first? Next, turn on "Scale every vector to length 1". Will the ranking change?</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 320" role="img" aria-label="A 2D map of Acme Notes help-center chunks as arrows from a centre point. The grey query dot can be dragged; the nearest chunks by cosine similarity are highlighted."></svg>
+  <div class="controls">
+    <label>Question <select id="qSel" data-tip="Each question has a position on the map that we placed by hand. You can also drag the grey dot."></select></label>
+    <label>Top k <input type="range" id="kIn" min="1" max="5" step="1" value="3" data-tip="How many nearest chunks to return. Search systems call this top-k."> <span class="readout" id="kOut">3</span></label>
+    <label><input type="checkbox" id="normIn"> Scale every vector to length 1</label>
+  </div>
+  <ol class="rank" id="rank" aria-live="polite"></ol>
+  <div class="picks" id="exOut"></div>
+  <figcaption><b>Watch the angle, not the distance from the centre.</b> The ranking follows the angle between the grey arrow and each chunk's arrow. Drag the grey dot to ask your own "question". We placed the positions by hand for teaching. A real model decides them, in 1,024 or more dimensions.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>Embeddings match meaning, not exact strings</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>Embeddings match keywords. A question finds an article only when the two share words.</p>
+    <svg viewBox="0 0 300 132" aria-hidden="true"><g font-size="12">
+      <rect x="4" y="10" width="118" height="44" rx="7" fill="none" stroke="var(--gray-stroke)"/><text class="ts" x="63" y="28" text-anchor="middle">get my notes</text><text class="ts" x="63" y="44" text-anchor="middle">out as a PDF</text>
+      <rect x="178" y="10" width="118" height="44" rx="7" fill="none" stroke="var(--c2-stroke)"/><text class="ts" x="237" y="28" text-anchor="middle">Export your</text><text class="ts" x="237" y="44" text-anchor="middle">notes</text>
+      <path d="M124 32 L176 32" stroke="var(--bad)" fill="none" stroke-dasharray="4 3"/><text class="ts" x="150" y="68" text-anchor="middle">✗ few shared words</text>
+      <rect x="4" y="80" width="118" height="44" rx="7" fill="none" stroke="var(--gray-stroke)"/><text class="ts" x="63" y="98" text-anchor="middle">ERR-4012 when</text><text class="ts" x="63" y="114" text-anchor="middle">exporting</text>
+      <rect x="178" y="80" width="118" height="44" rx="7" fill="none" stroke="var(--c2-stroke)"/><text class="ts" x="237" y="98" text-anchor="middle">Error codes:</text><text class="ts" x="237" y="114" text-anchor="middle">ERR-4012 …</text>
+      <path d="M124 102 L176 102" stroke="var(--bad)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="150" y="94" text-anchor="middle">✓ same</text></g></svg></div>
+  <div class="side right"><h3>Better picture</h3><p>Embeddings match meaning, so paraphrases work. But they can miss exact codes and IDs.</p>
+    <svg viewBox="0 0 300 132" aria-hidden="true"><g font-size="12">
+      <rect x="4" y="10" width="118" height="44" rx="7" fill="none" stroke="var(--gray-stroke)"/><text class="ts" x="63" y="28" text-anchor="middle">get my notes</text><text class="ts" x="63" y="44" text-anchor="middle">out as a PDF</text>
+      <rect x="178" y="10" width="118" height="44" rx="7" fill="none" stroke="var(--c2-stroke)"/><text class="ts" x="237" y="28" text-anchor="middle">Export your</text><text class="ts" x="237" y="44" text-anchor="middle">notes</text>
+      <path d="M124 32 L176 32" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="150" y="68" text-anchor="middle">✓ same meaning</text>
+      <rect x="4" y="80" width="118" height="44" rx="7" fill="none" stroke="var(--gray-stroke)"/><text class="ts" x="63" y="98" text-anchor="middle">ERR-4012 when</text><text class="ts" x="63" y="114" text-anchor="middle">exporting</text>
+      <rect x="178" y="80" width="118" height="44" rx="7" fill="none" stroke="var(--c2-stroke)"/><text class="ts" x="237" y="98" text-anchor="middle">Error codes:</text><text class="ts" x="237" y="114" text-anchor="middle">ERR-4012 …</text>
+      <path d="M124 102 L176 102" stroke="var(--good)" fill="none" stroke-dasharray="4 3"/><text class="ts" x="150" y="94" text-anchor="middle">? may miss</text></g></svg></div>
+</div>
+<p>Anthropic gives the same warning, using an error code as the example. An embedding model "could miss the exact 'TS-999' match", while keyword search (BM25) looks for that exact string. That is why many RAG systems run both kinds of search. Lesson 6 covers this hybrid search. <a href="#src4">[4]</a></p>
+<p>The picture also hides a second rule. The question and the articles must be embedded by the <b>same model</b>. Each model builds its own map, so a vector from model B means nothing on model A's map, even when both have 1,024 numbers. MongoDB's Voyage docs say models "aren't trained to preserve relevance across models". That is why switching models means re-embedding every document. <a href="#src3">[3]</a> There is one exception. The voyage-4 models (large, standard and lite) share one space, so their vectors can be compared. Voyage still recommends re-embedding when you switch between them. <a href="#src3">[3]</a></p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>Current models, shorter vectors, and how they are compared</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026</div>
+  <ul>
+    <li><b>Models you will meet.</b> These are the sizes each vendor listed on 13 December 2026 <a href="#src1">[1]</a> <a href="#src2">[2]</a> <a href="#src8">[8]</a> <a href="#src9">[9]</a> <a href="#src10">[10]</a>:</li>
+  </ul>
+  <div class="tablewrap"><table class="models">
+    <thead><tr><th>Model</th><th>Default size (options)</th><th>Max input</th></tr></thead>
+    <tbody>
+      <tr><td>Voyage voyage-4-large / voyage-4 / voyage-4-lite</td><td class="num">1,024 (256, 512, 2,048)</td><td class="num">32,000 tokens</td></tr>
+      <tr><td>OpenAI text-embedding-3-small</td><td class="num">1,536 (shortenable)</td><td class="num">8,192 tokens</td></tr>
+      <tr><td>OpenAI text-embedding-3-large</td><td class="num">3,072 (shortenable)</td><td class="num">8,192 tokens</td></tr>
+      <tr><td>Cohere embed-v5.0-pro / -fast</td><td class="num">2,048 (256 to 1,536)</td><td class="num">128k tokens</td></tr>
+      <tr><td>Google gemini-embedding-2 (multimodal: text, images, video, audio, PDF)</td><td class="num">3,072 (128 to 3,072)</td><td class="num">8,192 tokens</td></tr>
+      <tr><td>Qwen3-Embedding-8B (open weights)</td><td class="num">up to 4,096 (32 to 4,096)</td><td class="num">32K tokens</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>Shorter vectors are normal now.</b> Many models are trained with a method called <span class="term" data-tip="Matryoshka Representation Learning trains one vector to work at several lengths, so you can keep only the first numbers.">Matryoshka</span> learning, which lets you keep only the first part of the vector. OpenAI reports that text-embedding-3-large, cut to 256 numbers, still beats its older ada-002 model at 1,536 on MTEB. Shortening still costs some quality. On MTEB, nomic-embed-text-v1.5 drops from 62.28 at 768 numbers to 56.10 at 64. If you cut a vector yourself, scale it back to length 1 afterwards. <a href="#src2">[2]</a> <a href="#src5">[5]</a> <a href="#src7">[7]</a></li>
+    <li><b>Query and document modes.</b> Voyage's <code translate="no">input_type</code> setting adds a short instruction before your text, either "Represent the query for retrieving supporting documents: " or "Represent the document for retrieval: ". Open models such as E5 ask you to add "query: " and "passage: " yourself. <a href="#src1">[1]</a></li>
+    <li><b>Normalized vectors.</b> OpenAI and Voyage vectors already have length 1, which means cosine similarity equals the dot product. For these vectors, cosine and Euclidean (straight-line) distance give the same ranking. <a href="#src1">[1]</a> <a href="#src2">[2]</a></li>
+    <li><b>The benchmark: MTEB.</b> The Massive Text Embedding Benchmark scores models on retrieval, clustering, classification and more. Its multilingual version has over 500 tasks in 250+ languages. Rankings change often and many scores are reported by the model makers themselves, so this lesson does not name a current leader. Check the <a href="https://huggingface.co/spaces/mteb/leaderboard" target="_blank" rel="noopener">live leaderboard</a>, then test on your own questions. <a href="#src6">[6]</a></li>
+  </ul>
+</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In two or three sentences, explain to a teammate how a vector database finds "Export your notes" for the question "Can I get my notes out as a PDF?". Use the words embedding model, vector and cosine similarity. Then paste your answer to your teacher, Claude, for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="Every chunk is turned into…"></textarea>
+<div class="task"><b>Practice (5 min):</b> Pick three questions that real users ask your app. For each one, write two versions. The first is a paraphrase that shares almost no words with your docs. The second contains an exact code, ID or product name. Predict which of the six a pure vector search would find, and which would need keyword search. Keep the list, because you will test it in lesson 6.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>An embedding is a list of numbers, always the same length for a given model, that stands for what a text means.</li>
+  <li>Texts with similar meanings get vectors that point in similar directions. Cosine similarity measures the angle between them. For vectors of length 1, it equals the dot product.</li>
+  <li>Embed questions and documents with the same model, using the query and document modes when the model has them.</li>
+  <li>A similarity score ranks results. It is not the probability that a result is relevant.</li>
+  <li>Embeddings catch paraphrases but can miss exact codes and IDs. Keyword search fills that gap.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Embedding model</dt><dd>The neural network that turns text into an embedding.</dd>
+  <dt>Vector</dt><dd>An ordered list of numbers.</dd>
+  <dt>Dimension</dt><dd>One position in a vector. The word is also used for the vector's length, as in "1,024 dimensions".</dd>
+  <dt>Cosine similarity</dt><dd>A score based on the angle between two vectors. 1 means the same direction, and 0 means at right angles.</dd>
+  <dt>Dot product</dt><dd>Multiply the matching numbers of two vectors, then add up the results.</dd>
+  <dt>Normalized</dt><dd>Scaled to length 1. For normalized vectors, cosine equals the dot product.</dd>
+  <dt>input_type</dt><dd>Voyage's setting that marks a text as a query or a document.</dd>
+  <dt>Matryoshka</dt><dd>A training method that lets you shorten a vector by keeping its first numbers.</dd>
+  <dt>MTEB</dt><dd>Massive Text Embedding Benchmark, the standard public test for embedding models.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://platform.claude.com/docs/en/build-with-claude/embeddings" target="_blank" rel="noopener">Claude Docs: Embeddings</a>. It covers Voyage's models, <code translate="no">input_type</code> and normalized vectors, with code.</p>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Explain cosine similarity simpler", "Show me the math in 3 dimensions", or "Quiz me on this tomorrow".</div>
+
+<details class="card" style="margin-top:22px"><summary><b>Go deeper</b> (optional)</summary>
+  <p><b>Why direction, not length?</b> Cosine divides the dot product by both vectors' lengths, so only the angle is left. For normalized vectors, both lengths are 1, so the division changes nothing. That is why OpenAI says cosine, dot product and Euclidean distance rank its embeddings the same way. <a href="#src2">[2]</a></p>
+  <p><b>Smaller numbers, not only fewer.</b> Voyage can return each number as an 8-bit integer, using <code translate="no">output_dtype</code> int8, which is 4× smaller than 32-bit floats. It can also return single bits (binary), which is 32× smaller. <a href="#src1">[1]</a></p>
+  <p><b>Chunks that know their document.</b> When a chunk is embedded on its own, its vector carries no information about which document it came from. Voyage's <code translate="no">voyage-context-4</code> returns chunk vectors that "capture full document context". Lesson 4 shows the problem and other fixes. <a href="#src1">[1]</a></p>
+</details>
+
+<div class="navrow"><a href="0002-tokens.html">Lesson 2: Tokens</a><a href="0004-chunking.html">Lesson 4: Chunking</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b></p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<!-- Course list for the sidebar: <concept-slug>/course.js (window.COURSE). Remove this line for a standalone lesson; the sidebar then shows only this lesson's sections. -->
+<script src="../course.js"></script>
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. EDIT: the walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+// Three chunks, their toy 2D vectors (length 1) and the question vector
+const DOCS = [
+  { id: 'A', title: 'A · Export your notes', snip: '"…choose File > Export > PDF…"', v: [0.96, 0.28], tip: 'Chunk A, from the Export your notes article. It holds the answer.' },
+  { id: 'B', title: 'B · Billing FAQ', snip: '"…change your plan under Billing…"', v: [0.00, 1.00], tip: 'Chunk B, from the Billing FAQ.' },
+  { id: 'C', title: 'C · Reset your password', snip: '"…click Reset password on sign-in…"', v: [-0.60, 0.80], tip: 'Chunk C, from Reset your password.' },
+];
+const QV = [0.80, 0.60];
+const cy = i => 24 + i * 56;                       // chunk box tops
+const O = [170, 428], R = 150;                     // map origin and scale
+const P = v => [O[0] + v[0] * R, O[1] - v[1] * R];
+const dot2 = (a, b) => a[0] * b[0] + a[1] * b[1];
+const VEC = ['[0.021, -0.113, …]  (1,024)', '[-0.064, 0.009, …]  (1,024)', '[0.118, 0.073, …]  (1,024)'];
+const dotAt = (x, y, fill, tip) => ({ type: 'dot', x, y, fill, tip });
+
+chapter('1 · Text to numbers');
+step(5, 'Here are three chunks, or short passages, from the Acme Notes help center. Right now they are only text.', (S, u) => {
+  DOCS.forEach((d, i) => {
+    const uu = seg(u, i * .2, i * .2 + .4);
+    add(S, uu, 'cbox' + i, box(16, cy(i), 214, 46, 'c2', null, d.tip));
+    add(S, uu, 'ct' + i, text(123, cy(i) + 16, d.title, 'tm', d.tip));
+    add(S, uu, 'cs' + i, text(123, cy(i) + 33, d.snip, 'ts', d.tip));
+  });
+});
+step(6, 'An embedding model reads one chunk at a time. It is a neural network, trained so that texts with related meanings get similar numbers.', (S, u) => {
+  add(S, seg(u, 0, .35), 'model', box(262, 74, 140, 52, 'c1', 'Embedding model', 'The embedding model, for example voyage-4. It turns text into a vector.'));
+  fly(S, seg(u, .35, .85), 'fA', [230, cy(0) + 23], [332, 100], 'var(--c2-stroke)');
+  hl(S, seg(u, .3, 1), 'model');
+});
+step(6, 'The model outputs a vector, which is a list of numbers with a fixed length. voyage-4 returns 1,024 numbers by default. The values shown here are made up, just to show the shape.', (S, u) => {
+  add(S, seg(u, 0, .3), 'aA', arrow(402, 96, 418, cy(0) + 23, [410, 80], [410, cy(0) + 23], 'The model outputs one vector per chunk.'));
+  add(S, seg(u, .2, .7), 'vA', text(424, cy(0) + 23, VEC[0], 'mono-t', 'One vector. Illustrative values; a real one has 1,024 numbers.', 'start'));
+});
+step(6, 'Chunks B and C get vectors too. Every vector has the same length, whether the chunk has 5 words or 500. Because the lengths match, you can compare any two vectors.', (S, u) => {
+  [1, 2].forEach((i, k) => {
+    fly(S, seg(u, k * .3, k * .3 + .3), 'f' + i, [230, cy(i) + 23], [332, 100], 'var(--c2-stroke)');
+    add(S, seg(u, .3 + k * .3, .6 + k * .3), 'a' + i, arrow(402, 104, 418, cy(i) + 23, [410, 104], [410, cy(i) + 23], 'The model outputs one vector per chunk.'));
+    add(S, seg(u, .35 + k * .3, .7 + k * .3), 'v' + i, text(424, cy(i) + 23, VEC[i], 'mono-t', 'Another vector of exactly the same length.', 'start'));
+  });
+});
+
+chapter('2 · Meaning as position');
+step(6, 'To draw a vector, pretend it has only 2 numbers. Then you can draw each vector as an arrow from the centre point to a spot on this flat map.', (S, u) => {
+  add(S, seg(u, 0, .4), 'mapT', text(24, 226, '2D toy map (real vectors: 1,024 numbers)', 'ts', 'A flat sketch. Real embeddings have far more dimensions.', 'start'));
+  add(S, seg(u, 0, .5), 'axX', arrow(20, O[1], 360, O[1], [140, O[1]], [250, O[1]], 'First number of the vector.'));
+  add(S, seg(u, .2, .7), 'axY', arrow(O[0], O[1], O[0], 254, [O[0], 360], [O[0], 300], 'Second number of the vector.'));
+  add(S, seg(u, .5, .9), 'oL', text(O[0] - 6, O[1] + 14, '0', 'ts', 'The centre point (0, 0).', 'end'));
+});
+step(7, 'Each chunk becomes an arrow. A = (0.96, 0.28), B = (0, 1), C = (-0.6, 0.8). All three have length 1. The billing and password arrows point in different directions from the export arrow.', (S, u) => {
+  DOCS.forEach((d, i) => {
+    const uu = seg(u, i * .22, i * .22 + .4), p = P(d.v);
+    add(S, uu, 'arr' + d.id, arrow(O[0], O[1], p[0], p[1], [O[0] + (p[0] - O[0]) * .4, O[1] + (p[1] - O[1]) * .4], [O[0] + (p[0] - O[0]) * .7, O[1] + (p[1] - O[1]) * .7], `Vector ${d.id} drawn as an arrow.`));
+    add(S, uu, 'dot' + d.id, dotAt(p[0], p[1], 'var(--c1-stroke)', d.tip));
+    add(S, uu, 'lab' + d.id, text(p[0] + (d.id === 'C' ? -12 : 12), p[1] - 8, d.id, 'th', `${d.tip} Vector (${d.v.map(x => x.toFixed(2)).join(', ')}).`, d.id === 'C' ? 'end' : 'start'));
+  });
+});
+step(6, 'Now a user asks a question. The question goes through the same model, with Voyage\'s input_type set to "query" so the model knows it is a question.', (S, u) => {
+  add(S, seg(u, 0, .35), 'qbox', box(388, 210, 284, 40, 'gray', 'How do I export my notes to PDF?', 'The user\'s question.'));
+  fly(S, seg(u, .35, .9), 'fq', [530, 210], [332, 126], 'var(--gray-stroke)');
+  hl(S, seg(u, .35, 1), 'model');
+});
+step(6, 'The question becomes the vector q = (0.80, 0.60). Its arrow points almost the same way as chunk A\'s arrow. Arrows that point in close directions stand for texts with close meanings.', (S, u) => {
+  const p = P(QV);
+  add(S, u, 'arrQ', arrow(O[0], O[1], p[0], p[1], [O[0] + (p[0] - O[0]) * .4, O[1] + (p[1] - O[1]) * .4], [O[0] + (p[0] - O[0]) * .7, O[1] + (p[1] - O[1]) * .7], 'The question vector q.'));
+  add(S, u, 'dotQ', dotAt(p[0], p[1], 'var(--hl)', 'The question vector q = (0.80, 0.60).'));
+  add(S, seg(u, .3, 1), 'labQ', text(p[0] - 8, p[1] - 12, 'q', 'th', 'The question vector q.', 'end'));
+});
+
+chapter('3 · Score and rank');
+step(8, 'Cosine similarity gives a score for the angle between two arrows. Both arrows have length 1, so the cosine equals the dot product. To get it, multiply the matching numbers, then add the results.', (S, u) => {
+  add(S, seg(u, 0, .3), 'f1', text(392, 280, 'cos(q, A) = q · A   (both length 1)', 'mono-t', 'Cosine similarity of q and A.', 'start'));
+  add(S, seg(u, .25, .55), 'f2', text(392, 302, '= 0.80×0.96 + 0.60×0.28', 'mono-t', 'Multiply matching numbers.', 'start'));
+  add(S, seg(u, .5, .8), 'f3', text(392, 324, '= 0.768 + 0.168 = 0.94', 'mono-t', 'Then add them. 0.94 is close to 1: almost the same direction.', 'start'));
+});
+step(6, 'Do the same for every chunk. A score of 1 means the same direction. A score of 0 means the arrows are at right angles, which in this toy example means unrelated.', (S, u) => {
+  add(S, seg(u, 0, .45), 'f4', text(392, 352, `cos(q, B) = 0.80×0 + 0.60×1 = ${dot2(QV, DOCS[1].v).toFixed(2)}`, 'mono-t', 'Cosine similarity of q and B.', 'start'));
+  add(S, seg(u, .4, .85), 'f5', text(392, 374, `cos(q, C) = -0.48 + 0.48 = ${Math.abs(dot2(QV, DOCS[2].v)).toFixed(2)}`, 'mono-t', 'Cosine similarity of q and C.', 'start'));
+});
+step(7, 'Sort the chunks by score. The top chunks are the search results, and they go into the prompt. Lesson 5 shows how a database does this quickly for millions of vectors.', (S, u) => {
+  const rows = DOCS.map(d => [d, dot2(QV, d.v)]).sort((a, b) => b[1] - a[1]);
+  rows.forEach(([d, s], k) => add(S, seg(u, k * .2, k * .2 + .4), 'rk' + k, box(388, 390 + k * 26, 284, 22, k === 0 ? 'c4' : 'gray', `${k + 1}.  ${d.title}   ${Math.abs(s).toFixed(2)}`, k === 0 ? 'The top result. It becomes context for the LLM (lesson 7).' : 'A lower-ranked chunk.')));
+  hl(S, seg(u, .2, 1), 'rk0');
+});
+step(7, 'To recap: chunks and questions go through the same model, each one gets a vector, and cosine similarity ranks them. A score of 0.94 helps with ranking. It does not mean a 94% chance of being relevant.', (S, u) => {
+  hl(S, u, 'model', 'rk0', 'cbox0', 'qbox');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. EDIT: the explorer ================= */
+(() => {
+  const svg = $('#exSvg'), sel = $('#qSel'), kIn = $('#kIn'), kOut = $('#kOut'), normIn = $('#normIn'), rank = $('#rank'), out = $('#exOut');
+  const O = [340, 292], R = 236;
+  // Hand-placed toy vectors (2D). Real positions come from a model, in 1,024+ dimensions.
+  const CHUNKS = [
+    { n: 'Export: PDF', doc: 'Export your notes', v: [0.92, 0.37] },
+    { n: 'Export: Markdown', doc: 'Export your notes', v: [0.66, 0.58] },
+    { n: 'Import notes', doc: 'Import your notes', v: [0.40, 0.80] },
+    { n: 'Share a notebook', doc: 'Sharing', v: [0.10, 0.93] },
+    { n: 'Billing: plans', doc: 'Billing FAQ', v: [-0.36, 0.84] },
+    { n: 'Billing: refunds', doc: 'Billing FAQ', v: [-0.60, 0.60] },
+    { n: 'Reset password', doc: 'Reset your password', v: [-0.88, 0.36] },
+    { n: 'Two-step sign-in', doc: 'Reset your password', v: [-0.72, 0.12] },
+  ];
+  const QS = [
+    { q: 'How do I export my notes to PDF?', v: [0.75, 0.40] },
+    { q: 'Can I get my notes out as a PDF file?', v: [0.62, 0.36] },
+    { q: 'I was charged twice this month', v: [-0.46, 0.62] },
+    { q: "I can't log in to my account", v: [-0.70, 0.28] },
+  ];
+  sel.innerHTML = QS.map((x, i) => `<option value="${i}">${esc(x.q)}</option>`).join('') + '<option value="drag" disabled>Your own (drag the grey dot)</option>';
+  let qv = QS[0].v.slice(), qText = QS[0].q, dragging = false;
+  const len = v => Math.hypot(v[0], v[1]);
+  const unit = v => { const l = len(v); return [v[0] / l, v[1] / l]; };
+  const cos = (a, b) => (a[0] * b[0] + a[1] * b[1]) / (len(a) * len(b));
+  const shown = v => normIn.checked ? unit(v) : v;
+  const px = v => [O[0] + v[0] * R, O[1] - v[1] * R];
+  const f2 = x => (Math.abs(x) < .005 ? 0 : x).toFixed(2);
+  function render() {
+    const k = +kIn.value; kOut.textContent = k;
+    const scored = CHUNKS.map((c, i) => ({ ...c, i, s: cos(qv, c.v), d: shown(qv)[0] * shown(c.v)[0] + shown(qv)[1] * shown(c.v)[1] })).sort((a, b) => b.s - a.s);
+    const top = new Set(scored.slice(0, k).map(c => c.i));
+    const qp = px(shown(qv));
+    let h = `<path d="M${O[0] - R} ${O[1]} A${R} ${R} 0 0 1 ${O[0] + R} ${O[1]}" fill="none" stroke="var(--border-strong)" stroke-dasharray="3 4" data-tip="Every vector of length 1 ends on this arc."/>` +
+      `<line x1="${O[0] - R - 10}" y1="${O[1]}" x2="${O[0] + R + 10}" y2="${O[1]}" stroke="var(--border-strong)"/>` +
+      `<text class="ts" x="${O[0] + R - 4}" y="${O[1] + 18}" text-anchor="end">length 1</text>` +
+      `<text class="ts" x="14" y="22">2D toy map · hover a dot for its scores</text>`;
+    CHUNKS.forEach((c, i) => {
+      const p = px(shown(c.v)), on = top.has(i), s = cos(qv, c.v), left = c.v[0] < 0;
+      h += `<line x1="${O[0]}" y1="${O[1]}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="${on ? 'var(--c1-stroke)' : 'var(--border-strong)'}" stroke-width="${on ? 2 : 1}"/>`;
+      h += `<g data-tip="${esc(`${c.n} (from "${c.doc}"). Vector (${c.v.map(f2).join(', ')}), length ${len(c.v).toFixed(2)}. Cosine with the question: ${f2(s)}.`)}">` +
+        `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${on ? 8 : 6}" fill="${on ? 'var(--c1-stroke)' : 'var(--surface)'}" stroke="var(--c1-stroke)" stroke-width="1.6"/>` +
+        (p[0] < 150   // far left: put the label above-right so it stays inside the frame
+          ? `<text class="${on ? 'th' : 'tm'}" x="${(p[0] + 12).toFixed(1)}" y="${(p[1] - 9).toFixed(1)}">${esc(c.n)}</text></g>`
+          : `<text class="${on ? 'th' : 'tm'}" x="${(p[0] + (left ? -12 : 12)).toFixed(1)}" y="${(p[1] - 6).toFixed(1)}" text-anchor="${left ? 'end' : 'start'}">${esc(c.n)}</text></g>`);
+    });
+    h += `<line x1="${O[0]}" y1="${O[1]}" x2="${qp[0].toFixed(1)}" y2="${qp[1].toFixed(1)}" stroke="var(--gray-stroke)" stroke-width="2.4" stroke-dasharray="6 4"/>` +
+      `<g class="qdot" data-tip="The question vector. Drag it to ask a different question."><circle cx="${qp[0].toFixed(1)}" cy="${qp[1].toFixed(1)}" r="16" fill="transparent"/>` +
+      `<circle cx="${qp[0].toFixed(1)}" cy="${qp[1].toFixed(1)}" r="9" fill="var(--gray-stroke)" stroke="var(--hl)" stroke-width="2"/></g>`;
+    svg.innerHTML = h;
+    rank.innerHTML = scored.map((c, j) => `<li class="${j < k ? 'in' : 'out'}">${esc(c.n)} <span class="sc">cosine ${f2(c.s)}</span>${j < k ? '' : ' (not returned)'}</li>`).join('');
+    const t = scored[0], ql = len(qv), cl = len(t.v);
+    out.textContent = `Question: "${qText}". Top match: ${t.n}. ` + (normIn.checked
+      ? `Both vectors have length 1, so the dot product equals the cosine: ${f2(t.s)}.`
+      : `Dot product ${f2(t.d)}, lengths ${ql.toFixed(2)} and ${cl.toFixed(2)}, cosine = ${f2(t.d)} ÷ (${ql.toFixed(2)} × ${cl.toFixed(2)}) = ${f2(t.s)}.`);
+  }
+  const toUnit = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let v = [(p.x - O[0]) / R, Math.max(.03, (O[1] - p.y) / R)]; const l = len(v);
+    if (l > 1) v = [v[0] / l, v[1] / l]; if (l < .2) v = [v[0] / l * .2, v[1] / l * .2]; return v; };
+  svg.addEventListener('pointerdown', e => { if (!e.target.closest('.qdot')) return; dragging = true; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
+  svg.addEventListener('pointermove', e => { if (!dragging) return; qv = toUnit(e); qText = 'your own (dragged)'; sel.value = 'drag'; render(); });
+  const stop = () => dragging = false; svg.addEventListener('pointerup', stop); svg.addEventListener('pointercancel', stop);
+  sel.onchange = () => { const x = QS[+sel.value]; if (!x) return; qv = x.v.slice(); qText = x.q; render(); };
+  kIn.oninput = render; normIn.onchange = render;
+  render();
+})();
+
+/* ================= 6. EDIT: quiz (keep options similar in length; vary the correct position) ================= */
+const QUIZ = [
+  { q: 'Your chunks were embedded with model A (1,024 numbers each). You switch question embedding to model B, which also returns 1,024 numbers. What happens?',
+    a: ['Search works as before, because the vector lengths match', 'Rankings go wrong until every chunk is re-embedded with B', 'The database rejects the new question vectors straight away'], c: 1,
+    why: ['Matching lengths only let the math run. Each model builds its own map, so the numbers mean different things.', 'Right. Models are not trained to agree with each other, so questions and chunks must come from the same model. Voyage\'s voyage-4 family is a stated exception, and Voyage still advises re-embedding.', 'The database sees two lists of 1,024 numbers and happily compares them. Nothing fails loudly. The ranking is just poor.'] },
+  { q: 'A chunk scores 0.82 cosine similarity with a question. What does that tell you?',
+    a: ['There is an 82% chance that the chunk is relevant', 'About 82% of the words in the two texts are the same', 'The two vectors point in fairly similar directions'], c: 2,
+    why: ['Tempting, but OpenAI says plainly that the score is not the probability that a result is relevant. Choose cut-off scores by testing on examples you have labelled.', 'Embeddings compare meaning, not word overlap. Two texts with no shared words can score high.', 'Right. Cosine measures the angle. Use it to rank results, not as a probability.'] },
+  { q: 'Two vectors of length 1: q = (0.6, 0.8) and d = (0.8, 0.6). What is their cosine similarity?',
+    a: ['0.96', '1.40', '0.48'], c: 0,
+    why: ['Right. Both have length 1, so cosine is the dot product: 0.6×0.8 + 0.8×0.6 = 0.48 + 0.48 = 0.96.', 'That adds all four numbers. Multiply matching positions first, then add the two products.', 'That is only one of the two products. Add 0.6×0.8 and 0.8×0.6 together.'] },
+  { q: 'A user searches "ERR-4012". Vector search returns a general troubleshooting page, not the page that lists ERR-4012. Most likely cause?',
+    a: ['Cosine similarity cannot handle text with numbers', 'The query vector is too short to compare with others', 'Embeddings capture meaning and can miss exact codes'], c: 2,
+    why: ['Numbers are fine as input. The weak spot is matching an exact string. Anthropic notes that an embedding model can miss an exact code like TS-999.', 'Every vector from the same model has the same length, however short the query text.', 'Right. Exact strings are where keyword search (BM25) helps. Lesson 6 combines both.'] },
+  { q: 'Why does Voyage ask you to set input_type to "query" for questions and "document" for chunks?',
+    a: ['Queries are stored in a separate table of the database', 'It adds a short instruction saying query or document', 'Documents need more dimensions than the queries do'], c: 1,
+    why: ['input_type does not decide where anything is stored. It changes how the model reads the text.', 'Right. Voyage prepends "Represent the query for retrieving supporting documents" or "Represent the document for retrieval".', 'Both get vectors of exactly the same length. Otherwise they could not be compared.'] },
+];
+
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. EDIT: sources (only pages you opened) and simplifications ================= */
+const SOURCES = [
+  ['Claude Docs, "Embeddings" (Voyage models, input_type, normalization, output_dtype; no date shown, opened 13 Dec 2026)', 'https://platform.claude.com/docs/en/build-with-claude/embeddings'],
+  ['OpenAI API docs, "Vector embeddings" guide (cosine, unit length, scores are not probabilities, shortening; no date shown, opened 13 Dec 2026)', 'https://developers.openai.com/api/docs/guides/embeddings'],
+  ['MongoDB Docs, "Migrate embedding model" (re-embed the whole corpus when the model changes; ©2026, opened 13 Dec 2026)', 'https://www.mongodb.com/docs/voyageai/tutorials/migrate-embedding-model/'],
+  ['Anthropic, "Introducing Contextual Retrieval" (the TS-999 exact-match example; 19 Sep 2024)', 'https://www.anthropic.com/news/contextual-retrieval'],
+  ['Kusupati et al., "Matryoshka Representation Learning" (arXiv, May 2022, rev. Feb 2024)', 'https://arxiv.org/abs/2205.13147'],
+  ['MTEB on GitHub (benchmark library; opened 13 Dec 2026), with the MTEB paper (arXiv 2210.07316) and MMTEB (arXiv 2502.13595, rev. Nov 2025)', 'https://github.com/embeddings-benchmark/mteb'],
+  ['Nomic, nomic-embed-text-v1.5 model card (MTEB at 768 vs 64 dimensions; opened 13 Dec 2026)', 'https://huggingface.co/nomic-ai/nomic-embed-text-v1.5'],
+  ['Cohere docs, "Cohere Embed" (embed-v5.0 sizes and input limit; opened 13 Dec 2026)', 'https://docs.cohere.com/docs/cohere-embed'],
+  ['Google, Gemini API "Embeddings" (gemini-embedding-2, updated Apr 2026; opened 13 Dec 2026)', 'https://aistudio.google.com/docs/embeddings'],
+  ['Qwen, Qwen3-Embedding-8B model card (sizes and input limit; opened 13 Dec 2026)', 'https://huggingface.co/Qwen/Qwen3-Embedding-8B'],
+];
+const SIMPLIFICATIONS = [
+  'The maps show 2 dimensions. Real embeddings have hundreds or thousands (voyage-4: 1,024 by default), and no flat picture keeps every distance true.',
+  'Dot positions, vector values and scores in the walkthrough and explorer are hand-made for teaching. A real model would place the texts differently and give different scores.',
+  'The 0 score for "unrelated" is a toy value. Real scores for unrelated texts depend on the model. Choose cut-offs from labelled examples, as OpenAI advises.',
+  'The help-center articles, chunk text and the code ERR-4012 are invented examples.',
+  'The models table shows a selection, not every current model, and lists only text input limits.',
+];
+
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>

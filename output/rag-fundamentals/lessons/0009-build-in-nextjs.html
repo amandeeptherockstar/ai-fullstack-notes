@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>Build RAG in Next.js with pgvector (RAG fundamentals)</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+/* lesson-specific */
+.seg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;background:var(--sunk);border-radius:12px}
+.seg-l{font:500 12.5px var(--sans);color:var(--text2);padding:0 6px}
+.seg button{border-color:transparent;background:transparent;color:var(--text2);padding:4px 10px;font-size:13.5px}
+.seg button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+.wirelbl{font:500 12px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:12px}
+.wire{font:12.5px/1.55 var(--mono);background:var(--sunk);color:var(--text);border-radius:10px;padding:10px 12px;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px}
+pre.code{font:12.5px/1.55 var(--mono);background:var(--sunk);color:var(--text);border-radius:10px;padding:12px 14px;margin:10px 0 0;overflow-x:auto}
+pre.code code{background:none;padding:0;font-size:inherit}
+pre.code .ln{display:block;padding:0 6px;margin:0 -6px;border-radius:3px}
+pre.code .ln.on{background:rgba(224,144,31,.2);box-shadow:inset 3px 0 var(--hl)}
+.note{font-size:16px;color:var(--text2)}
+#exSvg [data-stage]{cursor:pointer}
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>Build RAG in Next.js with pgvector</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 9 of 10</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~18 min</span>
+  <span class="tag">Needs: lessons 6, 7, 8</span>
+  <span class="tag">ai 7.1.5 · pgvector 1.0.0 · voyage-4</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> add a working RAG endpoint to a Next.js App Router app. It is made of a pgvector table, a Voyage embedding call over REST, an ingest script and an <code translate="no">/api/ask</code> route that answers with Claude and returns its sources.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>What does a working RAG endpoint look like in code?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 240" role="img" aria-label="Two lanes. Once: docs are chunked, embedded as documents and stored in pgvector. Per question: the question is embedded as a query, the same table is searched, a prompt is built from the top chunks, Claude writes the answer, and the route returns the answer with sources.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <text class="th" x="10" y="36">Once: scripts/ingest.ts</text>
+    <g class="c-c2" data-tip="Your help-center docs, such as Export your notes and Billing FAQ."><rect x="10" y="50" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="58" y="70" text-anchor="middle">Acme Notes</text><text class="tm" x="58" y="86" text-anchor="middle">docs</text></g>
+    <path class="arr" d="M107 74 L121 74" marker-end="url(#ah0)"/>
+    <g class="c-c2" data-tip="Each doc is cut into chunks of a few hundred tokens (lesson 4)."><rect x="124" y="50" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="172" y="70" text-anchor="middle">chunk</text><text class="tm" x="172" y="86" text-anchor="middle">each doc</text></g>
+    <path class="arr" d="M221 74 L235 74" marker-end="url(#ah0)"/>
+    <g class="c-c1" data-tip="lib/embed.ts sends the chunks to Voyage with input_type &quot;document&quot;. Each chunk becomes 1,024 numbers."><rect x="238" y="50" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="286" y="70" text-anchor="middle">embed</text><text class="tm" x="286" y="86" text-anchor="middle">as document</text></g>
+    <path class="arr" d="M335 74 L349 74" marker-end="url(#ah0)"/>
+    <g class="c-c1" data-tip="One row per chunk: the text, its title and URL, and its vector. An HNSW index keeps search fast."><rect x="352" y="50" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="400" y="70" text-anchor="middle">store in</text><text class="tm" x="400" y="86" text-anchor="middle">pgvector</text></g>
+    <text class="ts" x="466" y="70">Run once, and again</text><text class="ts" x="466" y="86">whenever the docs change.</text>
+    <path class="arr" d="M400 100 C400 126, 286 122, 286 147" marker-end="url(#ah0)"/><text class="ts" x="372" y="134">same table</text>
+    <text class="th" x="10" y="136">Per question: app/api/ask/route.ts</text>
+    <g class="c-gray" data-tip="The user's question arrives as a POST to /api/ask."><rect x="10" y="150" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="58" y="170" text-anchor="middle">user</text><text class="tm" x="58" y="186" text-anchor="middle">question</text></g>
+    <path class="arr" d="M107 174 L121 174" marker-end="url(#ah0)"/>
+    <g class="c-c1" data-tip="The same embed function and the same model, but with input_type &quot;query&quot;."><rect x="124" y="150" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="172" y="170" text-anchor="middle">embed</text><text class="tm" x="172" y="186" text-anchor="middle">as query</text></g>
+    <path class="arr" d="M221 174 L235 174" marker-end="url(#ah0)"/>
+    <g class="c-c1" data-tip="One SQL query sorts the rows by embedding &lt;=&gt; the question vector and keeps the first k with LIMIT k. The &lt;=&gt; operator is cosine distance."><rect x="238" y="150" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="286" y="170" text-anchor="middle">search</text><text class="tm" x="286" y="186" text-anchor="middle">top-k by &lt;=&gt;</text></g>
+    <path class="arr" d="M335 174 L349 174" marker-end="url(#ah0)"/>
+    <g class="c-c4" data-tip="Your code puts the top chunks, numbered, into the prompt next to the question. This is the augment step."><rect x="352" y="150" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="400" y="170" text-anchor="middle">build</text><text class="tm" x="400" y="186" text-anchor="middle">prompt</text></g>
+    <path class="arr" d="M449 174 L463 174" marker-end="url(#ah0)"/>
+    <g class="c-c3" data-tip="generateText from the AI SDK calls Claude through @ai-sdk/anthropic."><rect x="466" y="150" width="96" height="48" rx="6" stroke-width=".8"/><text class="tm" x="514" y="170" text-anchor="middle">Claude</text><text class="tm" x="514" y="186" text-anchor="middle">writes</text></g>
+    <path class="arr" d="M563 174 L577 174" marker-end="url(#ah0)"/>
+    <g class="c-gray" data-tip="The route returns JSON: the answer text plus the chunks it was given, so the UI can show sources."><rect x="580" y="150" width="90" height="48" rx="6" stroke-width=".8"/><text class="tm" x="625" y="170" text-anchor="middle">answer</text><text class="tm" x="625" y="186" text-anchor="middle">+ sources</text></g>
+    <text class="ts" x="340" y="226" text-anchor="middle">lib/embed.ts serves both lanes: the same Voyage model, a different input_type</text>
+  </svg>
+  <figcaption><b>Two lanes share one table and one embed function.</b> The top lane fills the table ahead of time. The bottom lane runs for every question and only reads from it.</figcaption>
+</figure>
+<p class="answer">A RAG endpoint is under 100 lines of your own code: one table, one embed function, one ingest script and one route. The route embeds the question, runs one SQL query, puts the top chunks in the prompt and asks Claude.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>Prepare the chunks once, then search them per question</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>A script turns your docs into searchable rows ahead of time, and a route uses those rows to give Claude the right text for each question.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>A restaurant kitchen preps before service. Vegetables are cut and put in labelled containers (the ingest script). When an order comes in, the cook grabs the few containers that match it (the search) and puts them on the counter. The chef cooks with what is on the counter (Claude with the prompt).</p><p class="breaks">Where the analogy breaks: the search does not read labels. It compares lists of numbers, so it finds chunks close in meaning even when no word matches. And the chef can still make something up if the instructions do not forbid it.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><div><p>The endpoint has four pieces. A Postgres table stores each chunk with a <span class="term" data-tip="A list of 1,024 numbers from the embedding model. Texts with similar meaning get vectors that are close together.">vector</span> column and an <span class="term" data-tip="Short for Hierarchical Navigable Small World, the approximate nearest-neighbour index from lesson 5. vector_cosine_ops tells it to use cosine distance.">HNSW index</span>. <code translate="no">lib/embed.ts</code> calls Voyage's embeddings endpoint with plain <code translate="no">fetch</code> and sets <span class="term" data-tip="A Voyage request field. Use &quot;document&quot; for text you store and &quot;query&quot; for the question. Voyage then adds a short prompt for that role before it embeds the text.">input_type</span>. <code translate="no">scripts/ingest.ts</code> chunks, embeds and inserts. <code translate="no">app/api/ask/route.ts</code> embeds the question, sorts rows by <span class="term" data-tip="pgvector's cosine distance operator. 0 means same direction. Smaller means closer in meaning.">&lt;=&gt;</span>, builds the prompt and calls <code translate="no">generateText</code>.</p>
+<pre translate="no" class="code"><code translate="no">-- db/schema.sql  (from the pgvector README examples, adapted to this table)
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE chunks (
+  id        bigserial PRIMARY KEY,
+  doc_title text NOT NULL,
+  doc_url   text NOT NULL,
+  content   text NOT NULL,
+  embedding vector(1024) NOT NULL   -- voyage-4 default size
+);
+
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);</code></pre>
+<pre translate="no" class="code"><code translate="no">// lib/db.ts  (node-postgres; Pool and query() as in its docs)
+import { Pool } from 'pg';
+
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+// pgvector reads a vector written as text, like '[0.1,0.2,0.3]'
+export const toVector = (v: number[]) =&gt; JSON.stringify(v);</code></pre>
+<p class="note">Install: <code translate="no">pnpm add ai @ai-sdk/anthropic pg</code>, plus <code translate="no">@types/pg</code> and <code translate="no">tsx</code> as dev dependencies. Put three env vars in <code translate="no">.env.local</code>: <code translate="no">DATABASE_URL</code>, <code translate="no">VOYAGE_API_KEY</code> and <code translate="no">ANTHROPIC_API_KEY</code>. Next.js loads that file for the route. The ingest script runs outside Next.js, so it has to load the file itself: <code translate="no">npx tsx --env-file=.env.local scripts/ingest.ts</code>. tsx passes Node's <code translate="no">--env-file</code> flag through, and Node has had that flag since v20.6. AI SDK 7 needs Node.js 22 or newer and is ESM-only. The other two files are in the explorer in section 4.</p></div></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>Follow one question through the real code path</h2>
+<p>Press <b>Play</b>. The animation stops after each step. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. The panel at the bottom shows requests, SQL and JSON in their real shape, trimmed to fit. The vector numbers and distances are made up.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 440" role="img" aria-label="Animated walkthrough: ingesting the Export your notes doc, then one question going through embed, SQL search, prompt building and Claude"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Click a stage to see its code and its data</h2>
+<p class="predict"><b>Predict first:</b> open stage 5 and move k from 3 to 1. Which line of the route changes, and which chunk is the only one left in the prompt? Then set k to 5. Which two docs sneak in, and why might the Billing FAQ rank above the password doc? (Hint: look for "PDF".)</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 160" role="img" aria-label="The seven stages of the RAG code path in two lanes. Click a stage to see its code and data."></svg>
+  <div class="controls">
+    <div class="seg" id="stageSeg" role="group" aria-label="Stage"><span class="seg-l">Stage</span></div>
+    <label>k (chunks in the prompt) <input type="range" id="kIn" min="1" max="5" step="1" value="3" data-tip="How many rows the SQL query returns, and so how many chunks go into the prompt."> <span class="readout" id="kOut">3</span></label>
+  </div>
+  <div class="wirelbl" id="exFile">file</div>
+  <pre translate="no" class="code" id="exCode"></pre>
+  <div class="wirelbl" id="exDataLbl">Data at this point</div>
+  <pre translate="no" class="wire" id="exData"></pre>
+  <figcaption><b>The highlighted lines are the ones running at this stage.</b> The data panel shows what exists right after them. Distances, vectors and token counts are illustrative; the doc text is invented for this course.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>The question must be embedded by the same model as the docs</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>"Any embedding model can turn the question into a vector. The search will still find the close chunks."</p>
+    <svg viewBox="0 0 300 150" aria-hidden="true"><rect x="8" y="8" width="284" height="134" rx="4" fill="none" stroke="var(--bad)" stroke-width=".8"/>
+      <g fill="var(--c2-stroke)"><circle cx="70" cy="50" r="6"/><circle cx="88" cy="66" r="6"/><circle cx="62" cy="74" r="6"/><circle cx="220" cy="110" r="6"/></g>
+      <text class="ts" x="98" y="44">Export chunks</text><text class="ts" x="196" y="96" text-anchor="end">Billing FAQ</text>
+      <circle cx="236" cy="40" r="7" fill="var(--bad)"/><text class="ts" x="226" y="30" text-anchor="end">question (other model)</text>
+      <text class="ts" x="150" y="134" text-anchor="middle">docs: voyage-4 · question: a different model</text></svg>
+    <p>The two models were trained separately, so their numbers mean different things. "Nearest" becomes noise, even when both vectors happen to have 1,024 numbers.</p></div>
+  <div class="side right"><h3>Better picture</h3><p>Docs and questions go through the same model. Docs use <code translate="no">input_type: "document"</code>, questions use <code translate="no">"query"</code>.</p>
+    <svg viewBox="0 0 300 150" aria-hidden="true"><rect x="8" y="8" width="284" height="134" rx="4" fill="none" stroke="var(--good)" stroke-width=".8"/>
+      <g fill="var(--c2-stroke)"><circle cx="70" cy="50" r="6"/><circle cx="88" cy="66" r="6"/><circle cx="62" cy="74" r="6"/><circle cx="220" cy="110" r="6"/></g>
+      <text class="ts" x="98" y="44">Export chunks</text><text class="ts" x="196" y="96" text-anchor="end">Billing FAQ</text>
+      <circle cx="100" cy="84" r="7" fill="var(--good)"/><text class="ts" x="112" y="88">question (voyage-4)</text>
+      <text class="ts" x="150" y="134" text-anchor="middle">docs and question: voyage-4</text></svg>
+    <p>The question lands next to the chunks that answer it. If you change the model, you must re-embed every chunk (lesson 5).</p></div>
+</div>
+<p>Two details from the docs add nuance. MongoDB says to "always regenerate the embeddings for your entire corpus" when you change models, even at the same dimension <a href="#src12">[12]</a>. It also names one exception. Models in the voyage-4 series are compatible with each other, though MongoDB still recommends regenerating. Second, <code translate="no">input_type</code> is an optimisation and does not create a separate vector space. Voyage says vectors made with and without it are compatible. Set it anyway. The docs say to always set it for retrieval, because it tunes each vector for its role <a href="#src1">[1]</a>.</p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>This stack in December 2026: versions and recent changes</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026</div>
+  <ul>
+    <li><b>AI SDK 7</b> (<code translate="no">ai</code> 7.1.5, published 12 Dec 2026; <code translate="no">@ai-sdk/anthropic</code> 4.0.120) needs Node.js 22+ and is ESM-only. The <code translate="no">system</code> option is now <code translate="no">instructions</code>. The old name still works but is deprecated. <a href="#src3">[3]</a> <a href="#src4">[4]</a></li>
+    <li><b>Claude model IDs</b> on the Anthropic provider include <code translate="no">claude-sonnet-5-5</code>, <code translate="no">claude-haiku-5-5</code> and <code translate="no">claude-opus-5-5</code>. Haiku 5.5 is the cheapest current option: $0.10 per million input tokens for prompts up to 100K tokens (which covers a typical RAG prompt), $0.50 above that. Sonnet 5.5 costs $2. <a href="#src5">[5]</a> <a href="#src6">[6]</a></li>
+    <li><b>Voyage moved under MongoDB.</b> You create a "model API key" in MongoDB Atlas. Atlas keys work with <code translate="no">https://ai.mongodb.com/v1/embeddings</code>. Keys scoped to a geography use that geography's endpoint (for example <code translate="no">eu.ai.mongodb.com</code>), and older keys from the Voyage AI platform must be migrated. Voyage's own docs page (updated 10 Aug 2026) still shows the older <code translate="no">api.voyageai.com</code> URL with the same fields. <a href="#src16">[16]</a> <a href="#src2">[2]</a> <a href="#src7">[7]</a></li>
+    <li><b>Why plain REST for Voyage:</b> the community AI SDK provider (<code translate="no">voyage-ai-provider</code> 5.0.0) documents only voyage-3.x models. Whether it supports voyage-4 and the Atlas endpoint is not verified. Voyage also has an official TypeScript client (npm <code translate="no">voyageai</code>; set its <code translate="no">environment</code> option to <code translate="no">https://ai.mongodb.com/v1</code> for Atlas keys). Plain <code translate="no">fetch</code> keeps every field visible, which is why this lesson uses it. <a href="#src8">[8]</a> <a href="#src16">[16]</a></li>
+    <li><b>pgvector 1.0.0</b> was released 8 Dec 2026. HNSW iterative index scans are now on by default, which helps filtered queries return a full k rows. HNSW indexes on <code translate="no">vector</code> still stop at 2,000 dimensions (<code translate="no">halfvec</code>: 4,000). It needs Postgres 15 or newer. <a href="#src9">[9]</a></li>
+    <li><b>Vercel's own RAG guide</b> uses the same building blocks with Drizzle and the AI Gateway. Its route gives the model a <code translate="no">getInformation</code> tool and lets it decide when to search, which is the agentic style from lesson 10. Its text still mentions Next.js 14 and an older OpenAI embedding model. <a href="#src10">[10]</a></li>
+  </ul>
+</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>Explain to a teammate, in three or four sentences, what happens between "POST /api/ask" and the JSON answer. Name the two places where the embedding model is used and why they must match. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="When a question arrives, the route…"></textarea>
+<div class="task"><b>Practice (10 min):</b> In your own Next.js app, run <code translate="no">db/schema.sql</code>, ingest three real docs from your project and ask one question through <code translate="no">/api/ask</code>. Log the <code translate="no">distance</code> of each returned row. Then ask a question your docs cannot answer and check that the route says it does not know.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Four things to keep</h2>
+<ol class="takeaways">
+  <li>Ingest runs ahead of time: chunk, embed with <code translate="no">input_type: "document"</code>, insert. Re-run it when docs change.</li>
+  <li>The route runs per question: embed with <code translate="no">"query"</code>, <code translate="no">ORDER BY embedding &lt;=&gt; $1 LIMIT k</code>, build the prompt, generate.</li>
+  <li>Use one embedding model and one dimension everywhere: the column size, <code translate="no">output_dimension</code> and the model must agree.</li>
+  <li>Return the sources with the answer. They let the user check the answer and let you debug retrieval (lesson 8).</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>input_type</dt><dd>A Voyage request field. Use "document" for stored text and "query" for questions.</dd>
+  <dt>output_dimension</dt><dd>Voyage field that sets the vector length (256, 512, 1024 or 2048 for voyage-4).</dd>
+  <dt>&lt;=&gt;</dt><dd>pgvector's cosine distance operator. Smaller means closer.</dd>
+  <dt>vector_cosine_ops</dt><dd>Tells an HNSW index to use cosine distance.</dd>
+  <dt>Model API key</dt><dd>MongoDB Atlas's name for the key that calls Voyage models.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://www.mongodb.com/docs/api/doc/atlas-embedding-and-reranking-api/operation/operation-createembedding" target="_blank" rel="noopener">MongoDB: Create text embeddings (API reference)</a>. Every request field in <code translate="no">lib/embed.ts</code> is defined there, with limits.</p>
+<details><summary><b>Go deeper</b>: streaming, citations, hybrid search, batching</summary>
+<ul>
+  <li><b>Streaming.</b> Swap <code translate="no">generateText</code> for <code translate="no">streamText</code> to show the answer as it is written. In AI SDK 7, <code translate="no">result.toTextStreamResponse()</code> still works but is deprecated. The migration guide points to <code translate="no">createTextStreamResponse</code> with <code translate="no">toTextStream</code>. Send the sources separately, for example in a header or a first message. <a href="#src4">[4]</a></li>
+  <li><b>Checked citations.</b> Claude can cite <code translate="no">search_result</code> content blocks. The API then returns <code translate="no">cited_text</code> and which result it came from, instead of trusting the model to write "[1]". Lesson 7 covers it. <a href="#src11">[11]</a></li>
+  <li><b>Hybrid search.</b> Error codes and product names need keyword search too (lesson 6). The pgvector README says you can combine results with Reciprocal Rank Fusion or a cross-encoder. <a href="#src9">[9]</a></li>
+  <li><b>Batching.</b> One Voyage request takes up to 1,000 texts and, for voyage-4, up to 320K tokens in total. Bigger docs need several calls. <a href="#src1">[1]</a></li>
+  <li><b>Filters.</b> Add a column such as <code translate="no">product_version</code> and a <code translate="no">WHERE</code> clause. With pgvector 1.0 the iterative scan keeps filling k rows after the filter. <a href="#src9">[9]</a></li>
+</ul>
+</details>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Add streaming to my route", "Show this with Drizzle", or "Why did my question return the wrong chunk?"</div>
+<div class="navrow"><a href="0008-evaluating-rag.html">Lesson 8: Evaluating RAG</a><a href="0010-where-rag-stands.html">Lesson 10: Where RAG stands now</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b></p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<!-- Course list for the sidebar: <concept-slug>/course.js (window.COURSE). Remove this line for a standalone lesson; the sidebar then shows only this lesson's sections. -->
+<script src="../course.js"></script>
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. The walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+const PANEL_TIP = 'Requests, SQL and JSON in their real shape, trimmed with … to fit. Vector numbers and distances are made up.';
+function msg(S, u, lines) { for (let i = 0; i < 5; i++) add(S, u, 'm' + i, text(24, 320 + i * 24, lines[i] || '', 'mono-t', PANEL_TIP, 'start')); }
+const gone = (S, u, ...ids) => ids.forEach(id => del(S, u, id));
+const CHK = ['Export · chunk 1', 'Export · chunk 2', 'Export · chunk 3'];
+const ROWS = ['Export 1', 'Export 2', 'Export 3', 'Billing FAQ'];
+const rowY = i => 92 + i * 28;
+
+chapter('1 · Ingest once');
+step(7, 'Start with one help-center doc, "Export your notes". The ingest script loads it and cuts it into three chunks (lesson 4). The panel shows the chunk text.', (S, u) => {
+  add(S, seg(u, 0, .2), 'panel', box(10, 300, 660, 132, 'frame', null, PANEL_TIP));
+  add(S, seg(u, 0, .3), 'doc', box(14, 24, 168, 96, 'c2', 'Export your notes', 'A help-center doc. Its text is invented for this course.'));
+  del(S, seg(u, .45, .7), 'doc');
+  CHK.forEach((c, i) => add(S, seg(u, .5 + i * .12, .75 + i * .08), 'ck' + i, chip(14, 24 + i * 34, 168, c, 'c2', 'One chunk of the doc: a few sentences that make sense on their own.')));
+  msg(S, seg(u, .3, .7), ['// scripts/ingest.ts: chunkText(doc.text)',
+    'chunk 1: "Export your notes. You can export any note as PDF or Markdown."',
+    'chunk 2: "To export to PDF, open the note and choose File > Export > PDF."',
+    'chunk 3: "To export every note at once, go to Settings > Data > Export all."']);
+});
+step(8, 'lib/embed.ts sends all three chunks to Voyage in one POST. It names the model, sets input_type to "document" and asks for 1,024 numbers per text.', (S, u) => {
+  add(S, seg(u, 0, .3), 'voy', box(222, 40, 124, 48, 'c1', 'Voyage API', 'Voyage AI embedding models, now part of MongoDB. Called with plain fetch.'));
+  add(S, seg(u, .1, .35), 'itD', text(284, 26, 'input_type "document"', 'ts', 'For text you store. Voyage prepends "Represent the document for retrieval: ".'));
+  add(S, seg(u, .2, .45), 'a1', arrow(184, 62, 220, 62, [200, 62], [210, 62], 'POST /v1/embeddings with the three chunk texts.'));
+  CHK.forEach((_, i) => fly(S, seg(u, .4 + i * .1, .7 + i * .1), 'f' + i, [98, 38 + i * 34], [284, 64]));
+  msg(S, seg(u, 0, .4), ['POST https://ai.mongodb.com/v1/embeddings',
+    'Authorization: Bearer $VOYAGE_API_KEY',
+    '{ "model": "voyage-4", "input": ["Export your notes. You can…", "To export to…", "To…"],',
+    '  "input_type": "document", "output_dimension": 1024 }']);
+  hl(S, seg(u, .3, 1), 'voy');
+});
+step(8, 'Voyage replies with a data list that holds one vector per chunk. Each vector is 1,024 numbers. Each item also carries its index, so you can match every vector back to its chunk.', (S, u) => {
+  CHK.forEach((_, i) => add(S, seg(u, .15 + i * .15, .45 + i * .15), 'v' + i, chip(372, 24 + i * 34, 140, '[0.02, -0.04, …]', 'c1', `The vector for chunk ${i + 1}: 1,024 numbers. Values here are made up.`)));
+  add(S, seg(u, 0, .3), 'a2', arrow(348, 62, 370, 62, [358, 62], [362, 62], 'The response: one embedding per input text.'));
+  msg(S, seg(u, 0, .4), ['{ "object": "list",',
+    '  "data": [ { "object": "embedding", "embedding": [0.0213, …], "index": 0 },',
+    '            … one item per input text, 1,024 numbers each … ],',
+    '  "model": "voyage-4", "usage": { "total_tokens": 52 } }']);
+  hl(S, seg(u, .3, 1), 'v0', 'v1', 'v2');
+});
+step(8, 'Each chunk becomes one row with its title, URL, text and vector. The HNSW index on the embedding column updates as rows arrive. Other docs, like the Billing FAQ, are already in the table.', (S, u) => {
+  add(S, seg(u, 0, .3), 'db', box(540, 20, 128, 202, 'c1', null, 'The chunks table in Postgres with the pgvector extension.'));
+  add(S, seg(u, 0, .3), 'dbT1', text(604, 42, 'chunks table', 'tm', null));
+  add(S, seg(u, 0, .3), 'dbT2', text(604, 62, 'with pgvector', 'ts', null));
+  add(S, seg(u, .1, .35), 'dbT3', text(604, 210, 'HNSW index', 'ts', 'CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops). It keeps search fast as rows grow.'));
+  add(S, seg(u, .1, .35), 'r3', box(552, rowY(3), 104, 22, 'c2', ROWS[3], 'A chunk from another doc, ingested earlier.'));
+  add(S, seg(u, .15, .4), 'a3', arrow(514, 62, 538, 62, [524, 62], [530, 62], 'INSERT one row per chunk.'));
+  [0, 1, 2].forEach(i => { fly(S, seg(u, .3 + i * .12, .6 + i * .12), 'g' + i, [442, 38 + i * 34], [604, rowY(i) + 11]);
+    add(S, seg(u, .5 + i * .12, .75 + i * .08), 'r' + i, box(552, rowY(i), 104, 22, 'c2', ROWS[i], `Row for chunk ${i + 1}: its text plus its vector.`)); });
+  msg(S, seg(u, 0, .4), ['INSERT INTO chunks (doc_title, doc_url, content, embedding)',
+    'VALUES ($1, $2, $3, $4::vector)',
+    "-- $4 = '[0.0213,-0.0447,…]'  (the vector written as text)",
+    '-- run for every chunk of every doc; re-run when docs change']);
+  hl(S, seg(u, .6, 1), 'r0', 'r1', 'r2');
+});
+
+chapter('2 · Retrieve per question');
+step(7, 'Later, a user asks a question. Your UI POSTs it to /api/ask. Next.js calls the POST function exported from app/api/ask/route.ts.', (S, u) => {
+  gone(S, seg(u, 0, .3), 'ck0', 'ck1', 'ck2', 'v0', 'v1', 'v2', 'a1', 'a2', 'a3', 'itD');
+  add(S, seg(u, .2, .5), 'q', text(14, 150, '"How do I export my notes to PDF?"', 'tm', 'The question, as the user typed it.', 'start'));
+  add(S, seg(u, .2, .5), 'user', box(14, 166, 120, 44, 'gray', 'user', 'The person asking, through your app UI.'));
+  add(S, seg(u, .35, .65), 'route', box(222, 164, 124, 48, 'gray', '/api/ask route', 'app/api/ask/route.ts: an App Router route handler.'));
+  add(S, seg(u, .45, .7), 'a4', arrow(136, 188, 220, 188, [170, 188], [190, 188], 'POST /api/ask with JSON { question }.'));
+  fly(S, seg(u, .6, .95), 'f4', [74, 188], [284, 188]);
+  msg(S, seg(u, 0, .4), ['POST /api/ask',
+    'Content-Type: application/json',
+    '{ "question": "How do I export my notes to PDF?" }']);
+  hl(S, seg(u, .6, 1), 'route');
+});
+step(8, 'The route calls the same embed function with the same model, but this time sets input_type to "query". Voyage returns one vector for the question.', (S, u) => {
+  add(S, seg(u, 0, .3), 'a5', arrow(284, 162, 284, 90, [284, 130], [284, 110], 'embed([question], "query")'));
+  add(S, seg(u, .1, .35), 'itQ', text(292, 136, 'input_type "query"', 'ts', 'For questions. Voyage prepends "Represent the query for retrieving supporting documents: ".', 'start'));
+  fly(S, seg(u, .2, .5), 'f5', [284, 188], [284, 64]);
+  add(S, seg(u, .5, .8), 'qv', chip(372, 174, 140, '[0.05, -0.01, …]', 'c1', 'The question vector: 1,024 numbers from the same model as the chunks.'));
+  add(S, seg(u, .5, .75), 'a6', arrow(348, 64, 440, 172, [400, 70], [440, 130], 'The response vector, used as the search key.'));
+  msg(S, seg(u, 0, .4), ["const [q] = await embed([question], 'query');",
+    '// same URL, same model "voyage-4", same output_dimension 1024',
+    '// only input_type differs: "query" instead of "document"',
+    '// → one vector of 1,024 numbers']);
+  hl(S, seg(u, .5, 1), 'qv');
+});
+step(8, 'One SQL query does the search. It sorts the rows by <=>, which is cosine distance, and keeps the first 3 with LIMIT 3. The HNSW index finds them without reading every row, so they are approximately the closest three.', (S, u) => {
+  gone(S, seg(u, 0, .3), 'a6', 'a5', 'itQ');
+  add(S, seg(u, 0, .3), 'a7', arrow(514, 188, 538, 188, [524, 188], [530, 188], 'ORDER BY embedding <=> $1::vector LIMIT 3'));
+  fly(S, seg(u, .2, .5), 'f7', [442, 188], [604, 150]);
+  msg(S, seg(u, 0, .4), ['SELECT doc_title, doc_url, content, embedding <=> $1::vector AS distance',
+    '  FROM chunks ORDER BY embedding <=> $1::vector LIMIT 3',
+    '-- <=> = cosine distance: 0 means same direction, smaller = closer',
+    '-- $1 = the question vector as text']);
+  hl(S, seg(u, .4, 1), 'db');
+});
+step(8, 'Postgres returns the three rows with the smallest distance. All three come from "Export your notes". The Billing FAQ row is further away, so LIMIT 3 leaves it out.', (S, u) => {
+  hl(S, seg(u, .2, 1), 'r1', 'r0', 'r2');
+  add(S, seg(u, .4, .8), 'r3x', text(604, 231, 'not in top 3', 'ts', 'Distance 0.52: further than the three export chunks.'));
+  msg(S, seg(u, 0, .4), ['doc_title           distance   content',
+    'Export your notes   0.18       "To export to PDF, open the note and choose…"',
+    'Export your notes   0.29       "Export your notes. You can export any note…"',
+    'Export your notes   0.41       "To export every note at once, go to…"',
+    '-- Billing FAQ (0.52) is row 4, so LIMIT 3 drops it']);
+});
+
+chapter('3 · Augment and generate');
+step(8, 'Your code builds the prompt. Each row becomes a numbered source block, and the question comes after them. This is the augment step. Only the prompt changes. The model itself never changes.', (S, u) => {
+  gone(S, seg(u, 0, .3), 'r3x', 'f7');
+  add(S, seg(u, 0, .3), 'prompt', box(222, 240, 124, 44, 'c4', 'prompt', 'Instructions, three numbered sources and the question.'));
+  add(S, seg(u, 0, .3), 'a8', arrow(284, 214, 284, 238, [284, 224], [284, 230], 'The route builds the prompt.'));
+  [0, 1, 2].forEach(i => fly(S, seg(u, .2 + i * .12, .55 + i * .12), 'h' + i, [604, rowY(i) + 11], [284, 262], 'var(--c4-stroke)'));
+  msg(S, seg(u, 0, .4), ['instructions: "Answer only from the sources and cite them like [1].',
+    '  If the sources do not contain the answer, say you do not know."',
+    'prompt: <source id="1" title="Export your notes">To export to PDF, open…</source>',
+    '        <source id="2" …>…</source> <source id="3" …>…</source>',
+    '        Question: How do I export my notes to PDF?']);
+  hl(S, seg(u, .6, 1), 'prompt');
+});
+step(8, 'generateText sends the prompt to Claude through @ai-sdk/anthropic. The provider reads your key from ANTHROPIC_API_KEY. In AI SDK 7, the option for the system prompt is called instructions.', (S, u) => {
+  add(S, seg(u, 0, .3), 'llm', box(390, 240, 110, 44, 'c3', 'Claude', 'claude-sonnet-5-5, called through the AI SDK Anthropic provider.'));
+  add(S, seg(u, .1, .35), 'a9', arrow(348, 262, 388, 262, [362, 262], [374, 262], 'generateText({ model, instructions, prompt })'));
+  fly(S, seg(u, .3, .6), 'f9', [284, 262], [445, 262]);
+  msg(S, seg(u, 0, .4), ['const { text } = await generateText({',
+    "  model: anthropic('claude-sonnet-5-5'),",
+    '  instructions,   // AI SDK 7 name for the system prompt',
+    '  prompt: `${sources}\\n\\nQuestion: ${question}`,',
+    '});']);
+  hl(S, seg(u, .5, 1), 'llm');
+});
+step(8, 'Claude writes the answer from source 1 and cites it. The route returns JSON with the answer and the rows it used, so the UI can link each source.', (S, u) => {
+  add(S, seg(u, 0, .3), 'ans', box(540, 240, 128, 44, 'gray', 'answer + sources', 'Response.json({ answer, sources })'));
+  add(S, seg(u, .1, .35), 'a10', arrow(502, 262, 538, 262, [516, 262], [526, 262], 'The answer text.'));
+  fly(S, seg(u, .3, .6), 'f10', [445, 262], [604, 262]);
+  msg(S, seg(u, 0, .4), ['HTTP 200',
+    '{ "answer": "Open the note and choose File > Export > PDF [1].",',
+    '  "sources": [ { "id": 1, "doc_title": "Export your notes",',
+    '                 "doc_url": "/help/export", "content": "To export to PDF, open…",',
+    '                 "distance": 0.18 }, … ] }']);
+  hl(S, seg(u, .5, 1), 'ans');
+});
+step(8, 'That is the whole path. Ingest filled the table once. After that, each question costs two API calls, Voyage then Claude, and one SQL query. Five small files do all of it.', (S, u) => {
+  hl(S, u, 'route', 'db', 'prompt', 'llm');
+  msg(S, seg(u, 0, .4), ['db/schema.sql          table + HNSW index              (run once)',
+    'lib/db.ts              Postgres pool + toVector        (both lanes)',
+    'lib/embed.ts           Voyage REST call                (both lanes)',
+    'scripts/ingest.ts      chunk → embed → INSERT          (when docs change)',
+    'app/api/ask/route.ts   embed → search → prompt → Claude (every question)']);
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. The explorer: stages → code + data ================= */
+(() => {
+  const svg = $('#exSvg'), kIn = $('#kIn'), kOut = $('#kOut'), codeEl = $('#exCode'), dataEl = $('#exData'), fileEl = $('#exFile'), segEl = $('#stageSeg');
+  // Illustrative search results for "How do I export my notes to PDF?" (doc text invented, distances made up)
+  const HITS = [
+    ['Export your notes', '/help/export', 0.18, 'To export to PDF, open the note and choose File > Export > PDF.'],
+    ['Export your notes', '/help/export', 0.29, 'Export your notes. You can export any note as PDF or Markdown.'],
+    ['Export your notes', '/help/export', 0.41, 'To export every note at once, go to Settings > Data > Export all.'],
+    ['Billing FAQ', '/help/billing', 0.52, 'Invoices are sent as PDF files to the account owner.'],
+    ['Reset your password', '/help/password', 0.71, 'Choose Forgot password on the sign-in page.'],
+  ];
+  const FILES = {
+    schema: ['db/schema.sql', `-- db/schema.sql  (from the pgvector README examples, adapted to this table)
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE chunks (
+  id        bigserial PRIMARY KEY,
+  doc_title text NOT NULL,
+  doc_url   text NOT NULL,
+  content   text NOT NULL,
+  embedding vector(1024) NOT NULL   -- voyage-4 default size
+);
+
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);`],
+    embed: ['lib/embed.ts', `// lib/embed.ts  Voyage embeddings over REST. Fields from MongoDB's
+// "Create text embeddings" API reference (opened 13 Dec 2026).
+const VOYAGE_URL = process.env.VOYAGE_URL ?? 'https://ai.mongodb.com/v1/embeddings';
+
+export async function embed(texts: string[], inputType: 'document' | 'query') {
+  const res = await fetch(VOYAGE_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: \`Bearer \${process.env.VOYAGE_API_KEY}\`,
+    },
+    body: JSON.stringify({
+      model: 'voyage-4',        // same model for documents and questions
+      input: texts,             // up to 1,000 texts per request
+      input_type: inputType,    // 'document' when storing, 'query' when asking
+      output_dimension: 1024,   // must match vector(1024) in the table
+    }),
+  });
+  if (!res.ok) throw new Error(\`Voyage \${res.status}: \${await res.text()}\`);
+  const json = (await res.json()) as { data: { embedding: number[]; index: number }[] };
+  return json.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
+}`],
+    ingest: ['scripts/ingest.ts', `// scripts/ingest.ts  Run once, and again whenever the docs change:
+//   npx tsx --env-file=.env.local scripts/ingest.ts
+import { embed } from '../lib/embed';
+import { pool, toVector } from '../lib/db';
+import { loadDocs, chunkText } from '../lib/docs'; // yours: loader + chunker (lesson 4)
+
+async function main() {   // a function, so it runs whether tsx outputs ESM or CommonJS
+  const docs = await loadDocs(); // e.g. [{ title: 'Export your notes', url: '/help/export', text }]
+  for (const doc of docs) {
+    const chunks = chunkText(doc.text);                 // a few hundred tokens each
+    const vectors = await embed(chunks, 'document');
+    await pool.query('DELETE FROM chunks WHERE doc_url = $1', [doc.url]); // re-runs replace
+    for (let i = 0; i < chunks.length; i++) {
+      await pool.query(
+        'INSERT INTO chunks (doc_title, doc_url, content, embedding) VALUES ($1, $2, $3, $4::vector)',
+        [doc.title, doc.url, chunks[i], toVector(vectors[i])],
+      );
+    }
+  }
+  await pool.end();
+}
+main();`],
+    route: ['app/api/ask/route.ts', k => `// app/api/ask/route.ts
+import { generateText } from 'ai';
+import { anthropic } from '@ai-sdk/anthropic';
+import { embed } from '@/lib/embed';
+import { pool, toVector } from '@/lib/db';
+
+export async function POST(req: Request) {
+  const { question } = (await req.json()) as { question: string };
+  const [q] = await embed([question], 'query');            // same model, input_type "query"
+
+  const { rows } = await pool.query(
+    \`SELECT doc_title, doc_url, content, embedding <=> $1::vector AS distance
+       FROM chunks ORDER BY embedding <=> $1::vector LIMIT ${k}\`,   // k = ${k}
+    [toVector(q)],
+  );
+
+  const sources = rows.map((r, i) =>
+    \`<source id="\${i + 1}" title="\${r.doc_title}">\\n\${r.content}\\n</source>\`).join('\\n');
+
+  const { text } = await generateText({
+    model: anthropic('claude-sonnet-5-5'),
+    instructions: 'Answer only from the sources and cite them like [1]. ' +
+      'If the sources do not contain the answer, say you do not know.',
+    prompt: \`\${sources}\\n\\nQuestion: \${question}\`,
+  });
+
+  return Response.json({ answer: text, sources: rows.map((r, i) => ({ id: i + 1, ...r })) });
+}`],
+  };
+  const Q = 'How do I export my notes to PDF?';
+  const words = s => s.split(/\s+/).filter(Boolean).length;
+  const prompt = k => HITS.slice(0, k).map((h, i) => `<source id="${i + 1}" title="${h[0]}">\n${h[3]}\n</source>`).join('\n') + `\n\nQuestion: ${Q}`;
+  const STAGES = [
+    { name: '1 Create table', lane: 0, col: 0, c: 'c1', file: 'schema', lines: [2, 12],
+      tip: 'Run db/schema.sql once. It creates the extension, the chunks table and the HNSW index.',
+      data: () => 'Table "chunks" (empty until ingest runs)\n  id bigserial · doc_title text · doc_url text · content text · embedding vector(1024)\nIndex: hnsw (embedding vector_cosine_ops)  -- defaults m = 16, ef_construction = 64' },
+    { name: '2 Embed docs', lane: 0, col: 1, c: 'c1', file: 'embed', lines: [5, 22],
+      tip: 'The ingest script calls lib/embed.ts with input_type "document".',
+      data: () => 'POST https://ai.mongodb.com/v1/embeddings\nAuthorization: Bearer $VOYAGE_API_KEY\n{ "model": "voyage-4",\n  "input": ["Export your notes. You can export any…", "To export to PDF, open…", "To export every…"],\n  "input_type": "document", "output_dimension": 1024 }\n\n← { "object": "list", "data": [ { "object": "embedding", "embedding": [0.0213, -0.0447, …], "index": 0 }, … ],\n    "model": "voyage-4", "usage": { "total_tokens": 52 } }' },
+    { name: '3 Insert rows', lane: 0, col: 2, c: 'c1', file: 'ingest', lines: [12, 18],
+      tip: 'scripts/ingest.ts writes one row per chunk.',
+      data: () => "INSERT … VALUES ('Export your notes', '/help/export',\n  'To export to PDF, open the note and choose File > Export > PDF.',\n  '[0.0213,-0.0447,…]'::vector)\n\n-- 3 rows for this doc; other docs (Billing FAQ, Reset your password…) are in the table too" },
+    { name: '4 Embed question', lane: 1, col: 0, c: 'c1', file: 'route', lines: [9, 9],
+      tip: 'The route embeds the question with the same model and input_type "query".',
+      data: () => `POST https://ai.mongodb.com/v1/embeddings\n{ "model": "voyage-4", "input": ["${Q}"],\n  "input_type": "query", "output_dimension": 1024 }\n\n← one vector of 1,024 numbers: [0.0512, -0.0108, …]` },
+    { name: '5 Search', lane: 1, col: 1, c: 'c1', file: 'route', lines: [11, 15],
+      tip: 'One SQL query sorts the rows by cosine distance and keeps the first k.',
+      data: k => 'doc_title             distance   content\n' + HITS.map((h, i) => `${i < k ? '  ' : '× '}${h[0].padEnd(20)}  ${h[2].toFixed(2)}       "${h[3].slice(0, 38)}…"`).join('\n') + `\n\n${k} row${k > 1 ? 's' : ''} returned. Rows marked × are below the LIMIT.` },
+    { name: '6 Build prompt', lane: 1, col: 2, c: 'c4', file: 'route', lines: [17, 18],
+      tip: 'The route turns each row into a numbered source block. This is the augment step.',
+      data: k => `${prompt(k)}\n\n(about ${words(prompt(k))} words, counted by splitting on spaces; tokens will differ)` },
+    { name: '7 Generate', lane: 1, col: 3, c: 'c3', file: 'route', lines: [20, 27],
+      tip: 'generateText calls Claude, then the route returns JSON with the answer and sources.',
+      data: k => `{ "answer": "Open the note and choose File > Export > PDF [1].",\n  "sources": [\n${HITS.slice(0, k).map((h, i) => `    { "id": ${i + 1}, "doc_title": "${h[0]}", "doc_url": "${h[1]}", "distance": ${h[2].toFixed(2)}, "content": "…" }`).join(',\n')}\n  ] }\n\n-- the answer is illustrative; Claude writes its own wording` },
+  ];
+  let cur = 4;
+  segEl.insertAdjacentHTML('beforeend', STAGES.map((s, i) => `<button data-i="${i}" data-tip="${esc(s.tip)}">${esc(s.name)}</button>`).join(''));
+  const W = 150, X = col => 10 + col * 166, Y = lane => lane ? 104 : 30;
+  function render() {
+    const k = +kIn.value, st = STAGES[cur];
+    kOut.textContent = k;
+    [...segEl.querySelectorAll('button')].forEach((b, i) => b.classList.toggle('on', i === cur));
+    let h = `<defs><marker id="ahx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>` +
+      `<text class="ts" x="10" y="20">Ingest (once): scripts/ingest.ts</text><text class="ts" x="10" y="94">Per question: app/api/ask/route.ts</text>`;
+    STAGES.forEach((s, i) => { const x = X(s.col), y = Y(s.lane);
+      h += `<g class="c-${s.c}" data-stage="${i}" data-tip="${esc(s.tip)}" opacity="${i === cur ? 1 : .75}"><rect x="${x}" y="${y}" width="${W}" height="44" rx="6" stroke-width="${i === cur ? 1.6 : .8}"/><text class="tm" x="${x + W / 2}" y="${y + 27}" text-anchor="middle">${esc(s.name)}</text></g>`;
+      if (i === cur) h += `<rect class="hlr" x="${x - 4}" y="${y - 4}" width="${W + 8}" height="52" rx="8" pointer-events="none"/>`;
+      if (i !== 2 && i !== 6) h += `<path class="arr" d="M${x + W + 1} ${y + 22} L${x + 163} ${y + 22}" marker-end="url(#ahx)" pointer-events="none"/>`; });
+    // chunks in the prompt: k rose squares next to the lanes
+    h += `<text class="ts" x="508" y="20">k = ${k}: chunks in the prompt</text>`;
+    HITS.forEach((hh, i) => { const on = i < k;
+      h += `<g data-tip="${esc(`${hh[0]}, distance ${hh[2].toFixed(2)}${on ? ': in the prompt.' : ': left out by LIMIT ' + k + '.'}`)}"><rect x="${508 + i * 32}" y="34" width="26" height="36" rx="4" fill="${on ? 'var(--c4-fill)' : 'none'}" stroke="${on ? 'var(--c4-stroke)' : 'var(--border-strong)'}" stroke-dasharray="${on ? '' : '3 3'}"/><text class="ts" x="${521 + i * 32}" y="56" text-anchor="middle">${i + 1}</text></g>`; });
+    svg.innerHTML = h;
+    const [path, body] = FILES[st.file], src = typeof body === 'function' ? body(k) : body;
+    fileEl.textContent = path;
+    codeEl.innerHTML = '<code translate="no">' + src.split('\n').map((l, i) => `<span class="ln${i + 1 >= st.lines[0] && i + 1 <= st.lines[1] ? ' on' : ''}">${esc(l) || ' '}</span>`).join('') + '</code>';
+    dataEl.textContent = st.data(k);
+  }
+  svg.addEventListener('click', e => { const g = e.target.closest('[data-stage]'); if (g) { cur = +g.dataset.stage; render(); } });
+  segEl.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { cur = +b.dataset.i; render(); } });
+  kIn.oninput = render;
+  render();
+})();
+
+/* ================= 6. Quiz ================= */
+const QUIZ = [
+  { q: 'You want 2,048-number Voyage vectors and an HNSW index. What has to change?', a: ['Only output_dimension in lib/embed.ts, since the column adapts', 'The column becomes vector(2048) and the index stays as it is', 'Store or index them as halfvec(2048), then re-embed every chunk'], c: 2,
+    why: ['The column is vector(1024), so it only accepts 1,024 numbers. The size is part of the type.', 'A vector column can hold 2,048 numbers, but an HNSW index on vector stops at 2,000 dimensions.', 'Right. halfvec can be indexed up to 4,000 dimensions, and every stored chunk needs a new 2,048-number vector.'] },
+  { q: 'The route runs ORDER BY embedding <=> $1 LIMIT 3. Which rows come back?', a: ['The 3 rows with the smallest cosine distance to the question', 'The 3 rows with the largest score, since bigger means closer', 'The first 3 rows whose text contains words from the question'], c: 0,
+    why: ['Right. <=> is cosine distance, and ascending order puts the closest meanings first.', '<=> is a distance, not a similarity. Bigger means further away.', 'No words are compared. The query compares vectors, so matches are by meaning.'] },
+  { q: 'You added a doc "Share a note". /api/ask still says it does not know how to share. Most likely cause?', a: ['Claude\'s training cutoff is too early to know this feature', 'The ingest script has not run since the doc was added', 'The HNSW index needs a higher ef_search to see new rows'], c: 1,
+    why: ['The route never relies on what Claude knows. It answers only from the retrieved rows.', 'Right. Retrieval can only find chunks that are in the table. New docs need an ingest run.', 'A higher ef_search can improve recall, but a row that was never inserted cannot be found at all.'] },
+  { q: 'Why does the route call embed([question], \'query\') and not \'document\'?', a: ['Query vectors need fewer numbers than document vectors', 'Voyage rejects short texts unless input_type is set to query', 'Voyage adds a query-specific prompt that tunes the vector for search'], c: 2,
+    why: ['Both use output_dimension 1024. They must be the same size to be compared.', 'Short texts are fine with any input_type, or with none.', 'Right. "query" prepends "Represent the query for retrieving supporting documents: ". The docs say to always set it for retrieval.'] },
+  { q: 'Your evals show the right chunk often sits at rank 5, but the route uses LIMIT 3. Which fix fits best?', a: ['Switch to a bigger Claude model so it can fill the gap', 'Fetch more candidates, rerank them, then keep the best few', 'Relax the instructions so the model answers more freely'], c: 1,
+    why: ['The model never sees rank 5, so a bigger model cannot use it. This is a retrieval problem.', 'Right. This is low recall@3. Retrieve more, rerank (lesson 7), and recheck with your eval set (lesson 8).', 'That invites made-up answers. The missing chunk is still missing.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. Sources and simplifications ================= */
+const SOURCES = [
+  ['MongoDB, "Create text embeddings" (Atlas Embedding and Reranking API reference; the API docs landing page shows v1.1, last updated 15 Sep 2026; opened 13 Dec 2026): request fields, limits, input_type behaviour', 'https://www.mongodb.com/docs/api/doc/atlas-embedding-and-reranking-api/operation/operation-createembedding'],
+  ['MongoDB, Voyage AI API overview (opened 13 Dec 2026): ai.mongodb.com endpoints, Bearer auth, model API keys managed in Atlas', 'https://www.mongodb.com/docs/voyageai/api-reference/overview/'],
+  ['npm registry: ai 7.1.5 (12 Dec 2026), @ai-sdk/anthropic 4.0.120, next 16.5.1 (queried 13 Dec 2026)', 'https://www.npmjs.com/package/ai'],
+  ['AI SDK, "Migrate AI SDK 6.x to 7.0" (opened 13 Dec 2026): Node 22+, ESM-only, system renamed instructions, toTextStreamResponse deprecated', 'https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0'],
+  ['AI SDK, Anthropic provider (opened 13 Dec 2026): install, anthropic() model factory, ANTHROPIC_API_KEY, model IDs', 'https://ai-sdk.dev/providers/ai-sdk-providers/anthropic'],
+  ['Anthropic, Models overview (read 13 Dec 2026): current model IDs and prices', 'https://platform.claude.com/docs/en/about-claude/models/overview'],
+  ['Voyage AI docs, "Text embedding models" (updated 10 Aug 2026; opened 13 Dec 2026): api.voyageai.com endpoint, voyage-4 sizes and context', 'https://docs.voyageai.com/docs/embeddings'],
+  ['AI SDK, Voyage AI community provider (read 13 Dec 2026): documents voyage-3.x models only', 'https://ai-sdk.dev/providers/community-providers/voyage-ai'],
+  ['pgvector README and CHANGELOG (v1.0.0, 8 Dec 2026; opened 13 Dec 2026): types, <=>, HNSW with vector_cosine_ops, limits, iterative scans', 'https://github.com/pgvector/pgvector'],
+  ['AI SDK cookbook, "RAG Chatbot" guide (read 13 Dec 2026)', 'https://ai-sdk.dev/cookbook/guides/rag-chatbot'],
+  ['Anthropic, Search results (read 13 Dec 2026): search_result blocks with citations', 'https://platform.claude.com/docs/en/build-with-claude/search-results'],
+  ['MongoDB, "Migrate to a new embedding model" (©2026; read 13 Dec 2026): re-embed the whole corpus; voyage-4 series exception', 'https://www.mongodb.com/docs/voyageai/tutorials/migrate-embedding-model/'],
+  ['node-postgres docs, Pool and Client APIs (opened 13 Dec 2026): Pool import, connectionString, query(text, values), res.rows', 'https://node-postgres.com/apis/pool'],
+  ['AI SDK reference, generateText (opened 13 Dec 2026): model, instructions, prompt, text, usage', 'https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-text'],
+  ['MongoDB, Voyage AI Quick Start (opened 13 Dec 2026): create a model API key in Atlas, export VOYAGE_API_KEY', 'https://www.mongodb.com/docs/voyageai/quickstart/'],
+  ['Anthropic, Embeddings (opened 13 Dec 2026): which Voyage keys work with which endpoint; official Voyage TypeScript client; input_type guidance', 'https://platform.claude.com/docs/en/build-with-claude/embeddings'],
+];
+const SIMPLIFICATIONS = [
+  'The "Export your notes" doc text, the vector numbers, the distances, the token count and the final answer wording are invented for illustration.',
+  'The route has no input validation, auth, rate limiting or error responses. Add them before you ship.',
+  'Search is vector-only with a fixed k. Lessons 6 and 7 add keyword search and reranking.',
+  'The ingest script embeds one doc per request and inserts rows one at a time. Large corpora should batch both.',
+  'Citations here are "[1]" written by the model, not API-checked citations. Go deeper shows the checked option.',
+  'loadDocs and chunkText are placeholders for your own loader and chunker.',
+  'lib/embed.ts defaults to https://ai.mongodb.com/v1/embeddings, where Atlas model API keys work. Geography-scoped keys need their own endpoint (for example eu.ai.mongodb.com), which is why the URL can be changed with VOYAGE_URL. Older Voyage-platform keys must be migrated first (MongoDB migration guide).',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>On the wire: what MCP messages really look like (MCP + Next.js course)</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* lesson-specific */
+.c-bad>rect{fill:var(--bad-soft);stroke:var(--bad)} .c-bad>.tm{fill:var(--bad)}
+.c-good>rect{fill:var(--good-soft);stroke:var(--good)} .c-good>.tm{fill:var(--good)}
+.seg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px;background:var(--sunk);border-radius:12px}
+.seg-l{font:500 12.5px var(--sans);color:var(--text2);padding:0 6px}
+.seg button{border-color:transparent;background:transparent;color:var(--text2);padding:4px 10px;font-size:13.5px}
+.seg button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.wirelbl{font:500 12px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:12px}
+.wire{font:12.5px/1.55 var(--mono);background:var(--sunk);color:var(--text);border-radius:10px;padding:10px 12px;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px}
+.mono-t{white-space:pre}
+
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>On the wire: what MCP messages really look like</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 2 of 9</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~15 min</span>
+  <span class="tag">Needs: Lesson 1</span>
+  <span class="tag">MCP spec 2026-07-28</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> read any MCP exchange on stdio or Streamable HTTP and say what each part does, and explain what "stateless" means in spec 2026-07-28.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>What exactly travels between the client and your server?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 236" role="img" aria-label="One JSON-RPC message sits at the top. Below, it travels two ways: as one line on the server's stdin for stdio, or as one HTTP POST with headers for Streamable HTTP.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <text class="ts" x="340" y="20" text-anchor="middle">data layer: the message (the same on every transport)</text>
+    <g class="c-gray" data-tip="A JSON-RPC 2.0 request. It has a version tag, an id, a method name and params. This is the data layer."><rect x="70" y="30" width="540" height="40" rx="8" stroke-width=".8"/><text class="tm" x="340" y="55" text-anchor="middle" font-family="var(--mono)" font-size="12">{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{…}}</text></g>
+    <path class="arr" d="M220 72 C220 96 170 100 170 118" marker-end="url(#ah0)"/>
+    <path class="arr" d="M460 72 C460 96 510 100 510 118" marker-end="url(#ah0)"/>
+    <text class="ts" x="340" y="104" text-anchor="middle">transport layer: how it is carried</text>
+    <rect class="frame" x="14" y="122" width="312" height="104" rx="10" data-tip="With stdio, the host starts the server as a child process. It writes one message per line to the server's stdin."/>
+    <text class="th" x="28" y="144">stdio</text>
+    <text class="mono-t" x="28" y="170">stdin ← {"jsonrpc":"2.0","id":7,…}⏎</text>
+    <text class="ts" x="28" y="194">one line per message, no newlines inside</text>
+    <text class="ts" x="28" y="214">reply: one line on stdout</text>
+    <rect class="frame" x="354" y="122" width="312" height="104" rx="10" data-tip="With Streamable HTTP, every message is its own POST to the server's single MCP endpoint."/>
+    <text class="th" x="368" y="144">Streamable HTTP</text>
+    <text class="mono-t" x="368" y="170">POST /mcp  + headers  + the same JSON</text>
+    <text class="ts" x="368" y="194">one POST per message, one URL</text>
+    <text class="ts" x="368" y="214">reply: JSON, an SSE stream, or 202</text>
+  </svg>
+  <figcaption><b>One message, two envelopes.</b> The JSON-RPC object is identical. Only the way it travels changes.</figcaption>
+</figure>
+<p class="answer">Every MCP message is one small JSON-RPC object. On stdio it travels as one line through a pipe. On Streamable HTTP it travels as one POST. Nothing else ties messages together, because each request carries everything the server needs.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>A letter, and two ways to deliver it</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>MCP messages are JSON objects with a fixed shape, and a transport is the way those objects get from one program to the other.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>Think of letters. A <b>request</b> is a letter with a reference number. The <b>reply</b> quotes that number, so you know which letter it answers. A <b>notification</b> is a postcard, so nobody writes back. The same letter can go by hand between two desks in one office (stdio) or by courier across town (HTTP).</p><p class="breaks">Where the analogy breaks: on HTTP, the reply rides back on the same courier trip (the HTTP response), not in a separate letter. And the recipient keeps no file on you. Every letter must repeat who you are and which "language version" you write in, because MCP servers keep no session.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>MCP has two layers. The <span class="term" data-tip="The data layer is the JSON-RPC 2.0 messages and what they mean. It covers discovery, tools, resources, prompts and notifications.">data layer</span> is <span class="term" data-tip="JSON-RPC 2.0 is a small standard for calling a method on another program with JSON. It is defined at jsonrpc.org.">JSON-RPC 2.0</span>. In it, a <span class="term" data-tip="A request has jsonrpc:&quot;2.0&quot;, an id, a method and optional params. The id is a string or number, never null in MCP. A request always gets a response.">request</span> (with an <code translate="no">id</code>) gets a <span class="term" data-tip="A response repeats the request's id and holds either result or error, never both.">response</span> holding <code translate="no">result</code> or <code translate="no">error</code>. A <span class="term" data-tip="A notification has no id. The receiver must not reply to it.">notification</span> has no <code translate="no">id</code> and gets no reply. The <span class="term" data-tip="The transport layer handles connection setup, message framing and authorization. MCP defines two transports: stdio and Streamable HTTP.">transport layer</span> carries those objects. It is either <b>stdio</b>, which sends lines on stdin and stdout of a child process, or <b>Streamable HTTP</b>, which sends one POST per message to a single endpoint and gets back JSON or a short <span class="term" data-tip="Server-Sent Events (SSE) is an HTTP response of type text/event-stream. It delivers several messages, each on a data: line, then closes.">SSE</span> stream. Since spec 2026-07-28 the protocol is <span class="term" data-tip="Stateless means each request holds all the information needed to process it. The server infers nothing from earlier requests.">stateless</span>. Each request carries its protocol version and the client's capabilities in <code translate="no">_meta</code>.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>From the shape of one message to a stateless conversation</h2>
+<p>Press <b>Play</b>. The animation stops after each step. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. The panel at the bottom shows real bytes, trimmed with <code translate="no">…</code>.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 400" role="img" aria-label="Animated walkthrough: JSON-RPC requests, responses and notifications; the stdio and Streamable HTTP transports; per-request metadata, handles and multi round-trip requests"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Send a message, see the exact bytes</h2>
+<p class="predict"><b>Predict first:</b> you send a <i>notification</i> over stdio. What comes back? Then switch to Streamable HTTP. Does the answer change? Finally, send a <i>tools/call</i> from a web page on <code translate="no">evil.example</code>: what status code will the server return?</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 170" role="img" aria-label="Sender and Issues server with the request and the reply. It changes as you pick a message, a transport and options."></svg>
+  <div class="controls">
+    <div class="seg" data-g="kind" role="group" aria-label="Message"><span class="seg-l">Message</span><button data-v="list" class="on">tools/list</button><button data-v="call">tools/call</button><button data-v="note">notification</button></div>
+    <div class="seg" data-g="tr" role="group" aria-label="Transport"><span class="seg-l">Transport</span><button data-v="stdio">stdio</button><button data-v="http" class="on">Streamable HTTP</button></div>
+    <div class="seg" data-g="prog" role="group" aria-label="Progress updates"><span class="seg-l">Progress updates</span><button data-v="off" class="on">off</button><button data-v="on" data-tip="The client puts a progressToken in _meta. The server may then send notifications/progress before the response.">on</button></div>
+    <div class="seg" data-g="from" role="group" aria-label="Sent by"><span class="seg-l">Sent by</span><button data-v="client" class="on">MCP client</button><button data-v="evil" data-tip="A script on a web page the user happens to visit, trying to reach your server from the browser.">page on evil.example</button></div>
+    <button id="resetEx">Reset</button>
+  </div>
+  <div class="wirelbl">Sent</div><pre translate="no" class="wire" id="exSent"></pre>
+  <div class="wirelbl">Comes back</div><pre translate="no" class="wire" id="exBack"></pre>
+  <div class="picks" id="exOut" aria-live="polite"></div>
+  <figcaption><b>Change one control at a time and watch the bytes.</b> The JSON body is the same on both transports. HTTP adds headers, a status code and a choice of reply format. Values are trimmed. <code translate="no">_meta</code> is shown in full only once per message.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>Streamable HTTP is not an open session</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>The client opens one long-lived connection, like a WebSocket. The server remembers the session and who you are between calls.</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="6" y="40" width="70" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="41" y="65" text-anchor="middle">client</text><rect x="80" y="52" width="140" height="16" rx="8" fill="var(--bad-soft)" stroke="var(--bad)"/><text class="ts" x="150" y="32" text-anchor="middle">one open pipe, session abc123</text><rect x="224" y="40" width="70" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="259" y="65" text-anchor="middle">server</text><text class="ts" x="294" y="100" text-anchor="end">"remembers you"</text></svg></div>
+  <div class="side right"><h3>Better picture</h3><p>Every message is its own POST. Nothing ties requests together except what each one carries: <code translate="no">_meta</code>, its token, and any handle in the arguments.</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="6" y="40" width="70" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="41" y="65" text-anchor="middle">client</text><path d="M78 46 L220 46" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><path d="M78 60 L220 60" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><path d="M78 74 L220 74" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><text class="ts" x="150" y="34" text-anchor="middle">POST + _meta, each alone</text><rect x="224" y="40" width="70" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="259" y="65" text-anchor="middle">server</text><text class="ts" x="294" y="100" text-anchor="end">remembers nothing</text></svg></div>
+</div>
+<p>Why it matters for you: if your Next.js app runs as several instances behind a load balancer, two calls from the same user can land on different instances. With the 2026 spec that is fine, because no request depends on an earlier one. If you need state across calls, return a handle (an ID for the saved thing) from a tool, and check the caller on every call that uses it. Old 2025 tutorials still show <code translate="no">Mcp-Session-Id</code> and a GET stream. Both are gone.</p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>The 2026 wire format is simpler than the 2025 one</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026 · current spec revision: 2026-07-28</div>
+  <ul>
+    <li><b>No sessions, no GET stream.</b> Streamable HTTP dropped protocol sessions and the standalone GET stream. A server that only speaks 2026-07-28 SHOULD answer GET and DELETE with <code translate="no">405</code> and ignore any <code translate="no">Mcp-Session-Id</code> header. <a href="#src3">[3]</a></li>
+    <li><b>New required headers.</b> Every request POST carries <code translate="no">MCP-Protocol-Version</code> and <code translate="no">Mcp-Method</code> (this revision does not define headers for notification POSTs). Requests for <code translate="no">tools/call</code>, <code translate="no">resources/read</code> and <code translate="no">prompts/get</code> also carry <code translate="no">Mcp-Name</code>. If a header disagrees with the body, the server answers <code translate="no">400</code> with error <code translate="no">-32020</code> (HeaderMismatch). <a href="#src3">[3]</a></li>
+    <li><b>No resumable streams.</b> <code translate="no">Last-Event-ID</code> resumption is gone. If a stream breaks, the client sends the request again with a new id. <a href="#src11">[11]</a></li>
+    <li><b>Servers no longer send requests.</b> Elicitation (the server asking the user a question) and similar questions now come back inside a result (<code translate="no">resultType: "input_required"</code>), and the client retries. <a href="#src5">[5]</a></li>
+    <li><b>Old transport still deprecated.</b> The 2024 HTTP+SSE transport has been deprecated since 2025-03-26. <code translate="no">mcp-handler</code> 2.x removed it and answers GET/DELETE session operations with 405. <a href="#src3">[3]</a> <a href="#src13">[13]</a></li>
+  </ul>
+</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Read the wire without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In three sentences, explain to a teammate what "stateless" means in MCP 2026-07-28, and how a tool can still keep something (like a draft) across two calls. Use the words <code translate="no">_meta</code> and handle. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="Stateless means…"></textarea>
+<div class="task"><b>Practice (5 min):</b> Your Next.js app will soon serve MCP at <code translate="no">/api/mcp</code>. On paper or in a scratch file, write the full HTTP request a client sends to call <code translate="no">create_issue</code> with the title "Login button broken": the request line, all the headers from this lesson, and the JSON body with <code translate="no">_meta</code>. Then circle every value that appears twice (once in a header, once in the body). Those are the values the server must compare.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>A <b>request</b> has <code translate="no">jsonrpc</code>, <code translate="no">id</code>, <code translate="no">method</code>, <code translate="no">params</code>. Its <b>response</b> repeats the <code translate="no">id</code> and holds <code translate="no">result</code> or <code translate="no">error</code>. A <b>notification</b> has no <code translate="no">id</code> and gets no reply.</li>
+  <li><b>stdio</b> = one JSON message per line on stdin/stdout. Nothing else may go to stdout, so log to stderr. Closing stdin tells the server to exit.</li>
+  <li><b>Streamable HTTP</b> = one POST per message to one URL. The reply is JSON, a request-scoped SSE stream, or <code translate="no">202</code> for a notification.</li>
+  <li>Every request POST carries <code translate="no">MCP-Protocol-Version</code> and <code translate="no">Mcp-Method</code> (plus <code translate="no">Mcp-Name</code> for tool, resource and prompt calls). These headers mirror the body, so a mismatch is a <code translate="no">400</code>. A bad <code translate="no">Origin</code> is a <code translate="no">403</code>.</li>
+  <li><b>Stateless:</b> each request carries its version and capabilities in <code translate="no">_meta</code>. State across calls = a handle passed as a tool argument. Questions mid-call = <code translate="no">input_required</code>, then a retry.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Request / response</dt><dd>A JSON-RPC message with an <code translate="no">id</code>, and the reply that repeats that <code translate="no">id</code> with <code translate="no">result</code> or <code translate="no">error</code>.</dd>
+  <dt>Notification</dt><dd>A JSON-RPC message without an <code translate="no">id</code>. Nobody replies.</dd>
+  <dt>Error object</dt><dd><code translate="no">{"code": integer, "message": string, "data"?: any}</code> inside an error response.</dd>
+  <dt>Data layer</dt><dd>The JSON-RPC messages and what they mean.</dd>
+  <dt>Transport layer</dt><dd>How the messages travel: connection, framing, authorization.</dd>
+  <dt>SSE</dt><dd>Server-Sent Events: a <code translate="no">text/event-stream</code> response that delivers several messages and then closes.</dd>
+  <dt>Origin validation</dt><dd>The server checks the <code translate="no">Origin</code> header and refuses unexpected web pages with 403, to block DNS rebinding.</dd>
+  <dt>Handle</dt><dd>An ID a tool returns so later calls can refer to the same server-side thing.</dd>
+  <dt>MRTR</dt><dd>Multi Round-Trip Requests: the server answers <code translate="no">input_required</code>. The client then retries with <code translate="no">inputResponses</code>.</dd>
+  <dt>requestState</dt><dd>An opaque string the server may include in an <code translate="no">input_required</code> result. The client echoes it back unchanged.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://modelcontextprotocol.io/specification/latest/basic/transports/streamable-http" target="_blank" rel="noopener">MCP specification: Streamable HTTP</a>. It is the page your Next.js server must obey, with real request examples.</p>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Show me a full SSE response byte by byte", "Why does the header have to match the body?", or "Quiz me on this tomorrow".</div>
+<div class="navrow"><a href="0001-what-mcp-is.html">Lesson 1: What MCP is</a><a href="0003-build-in-nextjs.html">Lesson 3: Build it in Next.js</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b> (all opened 13 December 2026)</p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<script src="../course.js"></script>
+
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. The walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+// positions
+const CL = [172, 57], SV = [508, 57];
+const TIP_MSG = 'Real MCP bytes, trimmed with … to fit. The required _meta fields are left out unless the step is about them.';
+function msg(S, u, lines, tip = TIP_MSG) { for (let i = 0; i < 4; i++) add(S, u, 'm' + i, text(24, 312 + i * 22, lines[i] || '', 'mono-t', tip, 'start')); }
+const gone = (S, u, ...ids) => ids.forEach(id => del(S, u, id));
+
+chapter('1 · The message');
+step(6, 'Two programs talk: the MCP client inside the host, and your MCP server. Every message between them is a JSON-RPC 2.0 object: a small piece of JSON with a fixed shape.', (S, u) => {
+  add(S, seg(u, 0, .4), 'cl', box(20, 30, 150, 54, 'c1', 'MCP client', 'The MCP client inside the host app. It sends requests and reads replies.'));
+  add(S, seg(u, .3, .7), 'sv', box(510, 30, 150, 54, 'c2', 'Issues server', 'Your MCP server. It answers requests.'));
+  add(S, seg(u, .6, 1), 'lbl', text(340, 22, 'every message = one JSON-RPC 2.0 object', 'ts', 'JSON-RPC 2.0 is the data layer of MCP. It is defined at jsonrpc.org/specification.'));
+});
+step(9, 'A request has four parts. jsonrpc is always "2.0". id is a number or string the client picks (in MCP never null). method names the operation. params holds the arguments, plus _meta.', (S, u) => {
+  add(S, seg(u, 0, .2), 'panel', box(10, 292, 660, 102, 'frame', null, 'The message panel: real bytes on the wire, trimmed.'));
+  fly(S, seg(u, 0, .35), 'd1', CL, SV);
+  msg(S, seg(u, .1, .4), ['client → server   (a request)', '{"jsonrpc":"2.0","id":7,"method":"tools/list","params":{"_meta":{…}}}']);
+  add(S, seg(u, .35, .55), 'a1', chip(20, 130, 150, '"jsonrpc":"2.0"', 'gray', 'Version tag. JSON-RPC says it MUST be exactly "2.0".'));
+  add(S, seg(u, .35, .55), 'a1t', text(95, 180, 'always exactly "2.0"', 'ts'));
+  add(S, seg(u, .45, .65), 'a2', chip(180, 130, 150, '"id":7', 'gray', 'The client picks it. In MCP it is a string or integer, never null. It is not reused while the request is open.'));
+  add(S, seg(u, .45, .65), 'a2t', text(255, 180, 'client picks; never null', 'ts'));
+  add(S, seg(u, .55, .75), 'a3', chip(340, 130, 150, '"method"', 'gray', 'The operation to run, such as tools/list, tools/call or server/discover.'));
+  add(S, seg(u, .55, .75), 'a3t', text(415, 180, 'names the operation', 'ts'));
+  add(S, seg(u, .65, .85), 'a4', chip(500, 130, 160, '"params"', 'gray', 'The arguments. In MCP every request\'s params also carry _meta (version and capabilities).'));
+  add(S, seg(u, .65, .85), 'a4t', text(580, 180, 'arguments, plus _meta', 'ts'));
+  hl(S, seg(u, .45, 1), 'a2');
+});
+step(9, 'The server replies with the same id and exactly one of result or error, never both. An error holds an integer code and a message. -32602 means Invalid params. MCP uses it for an unknown tool.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'a1', 'a1t', 'a3', 'a3t', 'a4', 'a4t');
+  fly(S, seg(u, .1, .45), 'd2', SV, CL);
+  msg(S, seg(u, .1, .4), ['server → client   (responses: same id as the request)',
+    '{"jsonrpc":"2.0","id":7,"result":{"resultType":"complete","tools":[…]}}',
+    '{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"Unknown tool: deploy"}}']);
+  mv(S, seg(u, .3, .6), 'a2', { l1: '"id":7  ↔  "id":7' });
+  mv(S, seg(u, .3, .6), 'a2t', { s: 'the client matches replies by id' });
+  add(S, seg(u, .5, .8), 'r1', chip(360, 130, 300, '"result"  or  "error"', 'gray', 'JSON-RPC says a response MUST include result or error, but not both.'));
+  add(S, seg(u, .5, .8), 'r1t', text(510, 180, 'error = { code, message, data? }', 'ts', 'code is an integer. -32602 = Invalid params, -32601 = Method not found.'));
+  hl(S, seg(u, .3, 1), 'a2');
+});
+step(8, 'A notification has no id, so it gets no reply. The receiver must not answer. Here the client cancels request 11, which is still running. This is how cancelling works on stdio. Servers send notifications too, such as progress updates.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'a2', 'a2t', 'r1', 'r1t');
+  fly(S, seg(u, .1, .45), 'd3', CL, SV);
+  msg(S, seg(u, .1, .4), ['client → server   (a notification: no "id")',
+    '{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":11}}',
+    'server → client   nothing. A notification never gets a response.']);
+  add(S, seg(u, .45, .8), 'n1', chip(190, 130, 300, 'no "id"  →  no response', 'gray', 'JSON-RPC says the server MUST NOT reply to a notification.'));
+  add(S, seg(u, .6, .9), 'n1t', text(585, 106, '(stays silent)', 'ts'));
+  hl(S, seg(u, .45, 1), 'n1');
+});
+
+chapter('2 · Two ways to carry it');
+step(9, 'With stdio, the host starts your server as a child process. The client writes each message as one line to the server\'s stdin. The server writes replies as lines to stdout, and may write logs to stderr.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'n1', 'n1t');
+  add(S, seg(u, .2, .5), 'sub', text(585, 104, 'child process of the host', 'ts', 'The client launches the server as a subprocess.'));
+  add(S, seg(u, .2, .5), 'in', arrow(172, 140, 506, 140, [280, 140], [400, 140], 'stdin: the client writes requests and notifications, one per line.'));
+  add(S, seg(u, .2, .5), 'inl', text(340, 128, 'stdin: one JSON message per line', 'ts'));
+  add(S, seg(u, .4, .7), 'out', arrow(506, 184, 174, 184, [400, 184], [280, 184], 'stdout: the server writes only MCP messages here.'));
+  add(S, seg(u, .4, .7), 'outl', text(340, 172, 'stdout: only MCP messages', 'ts'));
+  add(S, seg(u, .6, .9), 'err', box(520, 228, 140, 34, 'gray', 'stderr → logs', 'stderr: the server MAY write UTF-8 log text here. The client may capture, forward or ignore it.'));
+  add(S, seg(u, .6, .9), 'errA', arrow(640, 112, 640, 226, [640, 150], [640, 190], 'Logs go to stderr, a separate stream.'));
+  msg(S, seg(u, .2, .6), ['stdin  ← {"jsonrpc":"2.0","id":7,"method":"tools/list","params":{…}}⏎',
+    'stdout → {"jsonrpc":"2.0","id":7,"result":{"resultType":"complete","tools":[…]}}⏎',
+    '⏎ = newline. One message per line; a message must not contain a newline itself.']);
+});
+step(9, 'The classic stdio bug: console.log prints to stdout. A stray log line lands in the message stream, and the client receives a line that is not JSON-RPC. The spec forbids it. Log with console.error, which prints to stderr.', (S, u) => {
+  add(S, seg(u, 0, .3), 'bug', chip(250, 200, 190, 'console.log("ready")', 'bad', 'console.log prints to stdout (Node.js docs), the channel reserved for MCP messages.'));
+  fly(S, seg(u, .25, .6), 'd4', [506, 184], [174, 184], 'var(--bad)');
+  add(S, seg(u, .55, .8), 'bugc', box(20, 200, 200, 34, 'bad', '✗ "ready" is not JSON-RPC', 'The client expects only valid MCP messages on stdout.'));
+  add(S, seg(u, .7, 1), 'fix', text(560, 282, 'console.error("ready") ✓', 'mono-t', 'console.error prints to stderr, so it is safe for logs.'));
+  msg(S, seg(u, .1, .5), ['console.log("ready")    → stdout → mixed into the MCP stream  ✗',
+    'console.error("ready")  → stderr → logs only                 ✓',
+    'Spec: the server MUST NOT write anything to stdout that is not a valid MCP message.']);
+  hl(S, seg(u, .55, 1), 'bugc');
+});
+step(7, 'To stop a stdio server, the client closes its stdin and waits. A well-behaved server exits when stdin closes. If it hangs, the client terminates the process.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'bug', 'bugc', 'fix');
+  mv(S, seg(u, .2, .5), 'inl', { s: '✕ stdin closed by the client' });
+  mv(S, seg(u, .5, .8), 'sub', { s: 'sees end of input → exits' });
+  msg(S, seg(u, .1, .5), ['shutdown, in order:',
+    '  1  client closes the server\'s stdin',
+    '  2  server exits (it SHOULD exit promptly when stdin closes)',
+    '  3  if it does not: forced stop (on POSIX, usually SIGTERM, then SIGKILL)']);
+  hl(S, seg(u, .2, 1), 'sv');
+});
+step(10, 'With Streamable HTTP, your server has one URL, and every message is its own POST. Headers repeat the protocol version, the method and the tool name from the body, so proxies can route without parsing JSON. If they disagree, the reply is 400.', (S, u) => {
+  gone(S, seg(u, 0, .25), 'in', 'inl', 'out', 'outl', 'err', 'errA');
+  mv(S, seg(u, .1, .3), 'sub', { s: 'issues.example.com/mcp' });
+  add(S, seg(u, .25, .5), 'post', arrow(172, 140, 506, 140, [280, 140], [400, 140], 'One HTTP POST per JSON-RPC message, always to the same MCP endpoint.'));
+  add(S, seg(u, .25, .5), 'postl', text(340, 128, 'HTTP POST /mcp  (one per message)', 'ts'));
+  fly(S, seg(u, .4, .75), 'd5', [172, 140], [506, 140]);
+  add(S, seg(u, .55, .85), 'h1', chip(110, 196, 220, 'Mcp-Method: tools/call', 'gray', 'Required on every request. It must equal the body\'s method.'));
+  add(S, seg(u, .6, .9), 'h2', chip(350, 196, 220, 'Mcp-Name: create_issue', 'gray', 'Required for tools/call, resources/read and prompts/get. It must equal params.name or params.uri.'));
+  add(S, seg(u, .65, .95), 'h3', text(340, 250, 'header ≠ body → 400 Bad Request, error -32020 (HeaderMismatch)', 'ts'));
+  msg(S, seg(u, .1, .5), ['POST /mcp HTTP/1.1          Content-Type: application/json',
+    'Accept: application/json, text/event-stream    MCP-Protocol-Version: 2026-07-28',
+    'Mcp-Method: tools/call      Mcp-Name: create_issue',
+    '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"create_issue",…}}']);
+  hl(S, seg(u, .55, 1), 'h1', 'h2');
+});
+step(9, 'The server picks the reply format for each request: one JSON object, or an SSE stream for this request only. The stream may carry progress notifications, and then it ends with the response. Clients must handle both.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'h1', 'h2', 'h3');
+  fly(S, seg(u, .15, .5), 'd6', [506, 140], [172, 140]);
+  add(S, seg(u, .3, .6), 'j', box(50, 196, 270, 40, 'gray', '200 · application/json', 'A single JSON-RPC response in the HTTP body.'));
+  add(S, seg(u, .3, .6), 'jt', text(185, 252, 'one JSON response', 'ts'));
+  add(S, seg(u, .45, .75), 's', box(360, 196, 270, 40, 'gray', '200 · text/event-stream', 'An SSE stream scoped to this one request. It may send related notifications first. The final response SHOULD end it.'));
+  add(S, seg(u, .45, .75), 'st', text(495, 252, 'progress events, then the response; closes', 'ts'));
+  msg(S, seg(u, .1, .5), ['HTTP/1.1 200 OK     Content-Type: text/event-stream',
+    'data: {"jsonrpc":"2.0","method":"notifications/progress","params":{"progress":50,…}}',
+    '',
+    'data: {"jsonrpc":"2.0","id":7,"result":{"resultType":"complete","content":[…]}}']);
+  hl(S, seg(u, .45, 1), 's');
+});
+step(8, 'If the server accepts a notification POST, it answers 202 Accepted with an empty body, because there is nothing to reply. The 2026 core defines no client notifications for HTTP, though. To cancel, the client closes that request\'s stream.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'j', 'jt', 's', 'st');
+  fly(S, seg(u, .1, .45), 'd7', [172, 140], [506, 140]);
+  add(S, seg(u, .45, .75), 'acc', box(230, 196, 220, 40, 'gray', '202 Accepted · no body', 'The spec says: if the server accepts a notification, it MUST return 202 Accepted with no body.'));
+  msg(S, seg(u, .1, .5), ['POST /mcp      {"jsonrpc":"2.0","method":"notifications/…","params":{…}}',
+    'HTTP/1.1 202 Accepted          (no body)',
+    'cancel on HTTP = close the SSE response stream; no notifications/cancelled needed']);
+  hl(S, seg(u, .45, 1), 'acc');
+});
+
+chapter('3 · Stateless');
+step(10, 'Since spec 2026-07-28 there is no initialize handshake and no Mcp-Session-Id. Every request carries its protocol version and client capabilities in _meta, so any server instance can answer any request alone.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'acc', 'post', 'postl');
+  mv(S, seg(u, .1, .3), 'sub', { s: 'keeps no session' });
+  add(S, seg(u, .2, .45), 'p1', chip(190, 126, 300, 'POST · server/discover · _meta', 'gray', 'Clients MAY call it to learn the supported versions and capabilities. Servers MUST implement it.'));
+  add(S, seg(u, .35, .6), 'p2', chip(190, 170, 300, 'POST · tools/list · _meta', 'gray', 'Carries its own _meta. Does not depend on the request before it.'));
+  add(S, seg(u, .5, .75), 'p3', chip(190, 214, 300, 'POST · tools/call · _meta', 'gray', 'Carries its own _meta again. The server may be a different instance this time.'));
+  msg(S, seg(u, .1, .5), ['every request\'s params carry:',
+    '"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",',
+    '         "io.modelcontextprotocol/clientCapabilities":{…},',
+    '         "io.modelcontextprotocol/clientInfo":{"name":"ExampleClient",…}}'], 'protocolVersion and clientCapabilities are required. clientInfo is a SHOULD. A request missing a required field gets -32602 (400 on HTTP).');
+  hl(S, seg(u, .2, 1), 'p1', 'p2', 'p3');
+});
+step(10, 'Need state across calls? The server returns a handle, an ID, in a tool result, and the model passes it back as an argument. A handle is a name, not a permission. So the server still checks the caller on every call.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'p1', 'p2', 'p3');
+  fly(S, seg(u, .1, .35), 'd8', CL, SV);
+  add(S, seg(u, .3, .5), 'hd', chip(240, 160, 200, 'draft_id: drf_a1b2c3', 'gray', 'A handle is an ID the server created. Only the server knows what it means. The model carries it to the next call.'));
+  mv(S, seg(u, .35, .55), 'hd', { x: 30 });
+  mv(S, seg(u, .65, .9), 'hd', { x: 450 });
+  add(S, seg(u, .4, .7), 'hdt', text(340, 230, 'the model carries the handle into the next tool call', 'ts'));
+  msg(S, seg(u, .1, .5), ['→ tools/call  create_draft  {"title":"Login button broken"}',
+    '← result      {"structuredContent":{"draft_id":"drf_a1b2c3"},…}',
+    '→ tools/call  publish_draft {"draft_id":"drf_a1b2c3"}',
+    '  server: look up drf_a1b2c3, check this caller may use it, then act']);
+  hl(S, seg(u, .65, 1), 'hd');
+});
+step(10, 'Sometimes the server needs your input mid-call. It does not send its own request. It returns resultType "input_required" with inputRequests and a requestState for the client to send back unchanged. That request is now finished.', (S, u) => {
+  gone(S, seg(u, 0, .2), 'hd', 'hdt');
+  fly(S, seg(u, .05, .3), 'd9', CL, SV); fly(S, seg(u, .35, .6), 'd10', SV, CL);
+  add(S, seg(u, .55, .8), 'ask', box(20, 196, 220, 40, 'gray', 'You: "Publish it?" → Yes', 'The host shows the question (an elicitation) and collects your answer.'));
+  msg(S, seg(u, .1, .5), ['→ {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"publish_draft",…}}',
+    '← {"jsonrpc":"2.0","id":9,"result":{"resultType":"input_required",',
+    '     "inputRequests":{"confirm":{"method":"elicitation/create",…}},',
+    '     "requestState":"eyJk…"}}'], 'This is Multi Round-Trip Requests (MRTR). The client sends requestState back without reading it. If it matters, the server must protect it against tampering.');
+  hl(S, seg(u, .55, 1), 'ask');
+});
+step(10, 'The client retries the same call with a new id, your answer in inputResponses, and requestState echoed back unchanged. That is MCP on the wire: self-contained JSON-RPC messages, carried as stdio lines or HTTP POSTs.', (S, u) => {
+  fly(S, seg(u, .05, .35), 'd11', CL, SV); fly(S, seg(u, .45, .75), 'd12', SV, CL);
+  mv(S, seg(u, .6, .8), 'sub', { s: 'done: draft published' });
+  msg(S, seg(u, .1, .5), ['→ {"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"publish_draft",…,',
+    '     "inputResponses":{"confirm":{"action":"accept",…}},"requestState":"eyJk…"}}',
+    '← {"jsonrpc":"2.0","id":10,"result":{"resultType":"complete","content":[…]}}',
+    'id changed (9 → 10): the retry is a new, independent request']);
+  hl(S, seg(u, .5, 1), 'sv');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. The explorer: send a message, see the bytes ================= */
+(() => {
+  const svg = $('#exSvg'), sent = $('#exSent'), back = $('#exBack'), out = $('#exOut');
+  const DEF = { kind: 'list', tr: 'http', prog: 'off', from: 'client' };
+  let st = { ...DEF };
+  const META = (p) => `"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}${p ? ',"progressToken":"p1"' : ''}}`;
+  function body() {
+    const p = st.prog === 'on';
+    if (st.kind === 'list') return `{"jsonrpc":"2.0","id":3,"method":"tools/list","params":{${META(p)}}}`;
+    if (st.kind === 'call') return `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"create_issue",\n "arguments":{"title":"Login button broken"},${META(p)}}}`;
+    return st.tr === 'stdio' ? '{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":4}}' : '{"jsonrpc":"2.0","method":"notifications/…","params":{…}}';
+  }
+  const RES = { list: '{"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","tools":[{"name":"create_issue",…}]}}',
+    call: '{"jsonrpc":"2.0","id":4,"result":{"resultType":"complete",\n "content":[{"type":"text","text":"Created issue #42"}],"isError":false}}' };
+  const PROG = id => `{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":"p1","progress":50,"total":100}}`;
+  function model() {
+    const stdio = st.tr === 'stdio', note = st.kind === 'note', evil = !stdio && st.from === 'evil', prog = st.prog === 'on' && !note;
+    let s = '', b = '', status = '', reply = '', sum = '';
+    if (stdio) {
+      s = `# written to the server's stdin, as ONE line ending in a newline:\n${body().replace('\n ', '')}⏎`;
+      if (note) { b = '(nothing: a notification never gets a response)'; status = 'no reply'; reply = 'silence'; sum = 'Notification on stdio → the server stays silent. On stdio, this is how a client cancels request 4.'; }
+      else { b = `# read from the server's stdout, one line per message:\n${prog ? PROG() + '⏎\n' : ''}${RES[st.kind].replace('\n ', '')}⏎`;
+        status = prog ? '2 lines on stdout' : '1 line on stdout'; reply = prog ? 'progress, then response' : 'response, same id';
+        sum = `Request on stdio → ${prog ? 'a progress notification, then the response' : 'one response line'} on stdout, matched by id ${st.kind === 'list' ? 3 : 4}.`; }
+    } else {
+      const h = ['POST /mcp HTTP/1.1', 'Host: issues.example.com'];
+      if (evil) h.push('Origin: https://evil.example');
+      h.push('Content-Type: application/json', 'Accept: application/json, text/event-stream');
+      if (!note) { h.push('MCP-Protocol-Version: 2026-07-28', `Mcp-Method: ${st.kind === 'list' ? 'tools/list' : 'tools/call'}`); if (st.kind === 'call') h.push('Mcp-Name: create_issue'); }
+      else h.push('# (this spec revision does not define headers for notification POSTs)');
+      s = h.join('\n') + '\n\n' + body();
+      if (evil) { b = 'HTTP/1.1 403 Forbidden\n\n# The body MAY be a JSON-RPC error with no "id".\n# The message is never processed: no tool runs.'; status = '403 Forbidden'; reply = 'refused: bad Origin';
+        sum = 'Origin is present and not allowed → 403. This is the DNS rebinding defence every Streamable HTTP server MUST have.'; }
+      else if (note) { b = 'HTTP/1.1 202 Accepted\n\n# (no body)'; status = '202 Accepted'; reply = 'no body';
+        sum = 'Notification on HTTP → 202 Accepted with no body. (The 2026 core defines no client notifications here. This shows the transport rule.)'; }
+      else if (prog) { b = `HTTP/1.1 200 OK\nContent-Type: text/event-stream\n\ndata: ${PROG()}\n\ndata: ${RES[st.kind].replace('\n ', '')}\n\n# the final response ends the stream`; status = '200 · SSE stream'; reply = 'progress, then response';
+        sum = 'Request + progressToken → the server chose an SSE stream for this one request: a progress event, then the response.'; }
+      else { b = `HTTP/1.1 200 OK\nContent-Type: application/json\n\n${RES[st.kind]}`; status = '200 · JSON'; reply = 'one response, same id';
+        sum = 'Request → 200 with one JSON response in the body. The server could also have chosen SSE. The client must accept both.'; }
+    }
+    return { stdio, note, evil, s, b, status, reply, sum };
+  }
+  function render() {
+    const m = model();
+    const sender = m.evil ? ['bad', 'web page · evil.example', 'A script on some web page in the user\'s browser. Without Origin checks it could reach a local server.'] : ['c1', 'MCP client', 'The MCP client inside the host.'];
+    const srv = m.stdio ? 'child process (stdio)' : 'issues.example.com/mcp';
+    const reqLbl = m.stdio ? 'one line on stdin' : 'HTTP POST /mcp';
+    const blocked = m.evil, silent = m.stdio && m.note;
+    let g = `<defs><marker id="ahx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>`;
+    g += `<g class="c-${sender[0]}" data-tip="${esc(sender[2])}"><rect x="16" y="40" width="170" height="54" rx="8" stroke-width=".8"/><text class="tm" x="101" y="71" text-anchor="middle">${esc(sender[1])}</text></g>`;
+    g += `<g class="c-c2" data-tip="The Issues server. ${m.stdio ? 'Started by the host as a subprocess.' : 'One HTTP endpoint that accepts POST.'}"><rect x="494" y="40" width="170" height="54" rx="8" stroke-width=".8"/><text class="tm" x="579" y="71" text-anchor="middle">Issues server</text></g>`;
+    g += `<text class="ts" x="579" y="112" text-anchor="middle">${esc(srv)}</text>`;
+    g += `<path class="arr" d="M188 56 L492 56" marker-end="url(#ahx)"/><text class="ts" x="340" y="46" text-anchor="middle">${esc(reqLbl)} · ${esc(st.kind === 'note' ? 'notification (no id)' : st.kind === 'list' ? 'tools/list (id 3)' : 'tools/call (id 4)')}</text>`;
+    if (silent) g += `<text class="ts" x="340" y="92" text-anchor="middle">no reply arrow: nothing comes back</text>`;
+    else g += `<path class="arr" d="M492 84 L188 84" marker-end="url(#ahx)"${blocked ? ' style="stroke:var(--bad)"' : ''}/><text class="ts" x="340" y="102" text-anchor="middle">${esc(m.reply)}</text>`;
+    const bc = blocked ? 'bad' : silent ? 'gray' : 'good';
+    g += `<g class="c-${bc}" data-tip="What the sender gets back."><rect x="240" y="122" width="200" height="34" rx="8" stroke-width=".8"/><text class="tm" x="340" y="143" text-anchor="middle">${esc(m.status)}</text></g>`;
+    svg.innerHTML = g;
+    sent.textContent = m.s; back.textContent = m.b; out.textContent = m.sum;
+    const eff = { ...st, from: m.stdio ? 'client' : st.from, prog: st.kind === 'note' ? 'off' : st.prog };  // show the value that actually applies
+    document.querySelectorAll('.seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', eff[sg.dataset.g] === b.dataset.v)));
+    const fromSeg = $('.seg[data-g="from"]');
+    fromSeg.querySelectorAll('button').forEach(b => { b.disabled = m.stdio; b.title = m.stdio ? 'stdio has no Origin header, because only the host that started the process can write to its stdin.' : ''; });
+    $('.seg[data-g="prog"]').querySelectorAll('button').forEach(b => { b.disabled = st.kind === 'note'; b.title = st.kind === 'note' ? 'Notifications get no response, so there is nothing to report progress on.' : ''; });
+  }
+  document.querySelectorAll('.seg').forEach(sg => sg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; st[sg.dataset.g] = b.dataset.v; render(); }));
+  $('#resetEx').onclick = () => { st = { ...DEF }; render(); };
+  render();
+})();
+
+/* ================= 6. Quiz ================= */
+const QUIZ = [
+  { q: 'Your stdio server reads {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}. What should it write back?', a: ['A result with id 7 confirming the cancel', 'An error, because the id field is missing', 'Nothing at all: notifications get no reply'], c: 2,
+    why: ['There is no id on a notification, so there is nothing to match a reply to. The receiver must not reply.', 'A missing id is what makes it a notification. That is valid, not an error.', 'Right. No id means notification, and JSON-RPC says the receiver MUST NOT reply. The server should stop work on request 7.'] },
+  { q: 'Your stdio server runs console.log("ready") at startup. What goes wrong?', a: ['"ready" lands on stdout among MCP messages', 'Nothing: clients skip lines that are not JSON', 'Node sends console.log output to stderr'], c: 0,
+    why: ['Right. console.log prints to stdout, and stdout may carry only valid MCP messages. Use console.error for logs.', 'The spec does not promise that. It forbids non-MCP output on stdout, so you cannot rely on clients skipping it.', 'console.log prints to stdout. console.error is the one that prints to stderr.'] },
+  { q: 'A client POSTs a tools/call request over Streamable HTTP. Which reply is allowed?', a: ['202 Accepted, then the result arrives on a GET stream', '200 with JSON, or an SSE stream ending in the response', 'A WebSocket upgrade that stays open for the session'], c: 1,
+    why: ['202 is for notifications. The GET stream was removed in 2026-07-28.', 'Right. For a request the server returns application/json or a request-scoped text/event-stream, and the client must support both.', 'MCP has no WebSocket transport and no sessions.'] },
+  { q: 'A POST has the header Mcp-Name: create_issue, but the body says "name":"delete_issue". What must the server do?', a: ['Run delete_issue, because the body is the truth', 'Reject it: 400 with error -32020 HeaderMismatch', 'Run create_issue, because headers are read first'], c: 1,
+    why: ['The server must not pick one. A proxy might have routed on the header while the server acts on the body.', 'Right. Header and body must agree. A mismatch is rejected with 400 and HeaderMismatch (-32020).', 'Running either one is unsafe. The spec says reject the request.'] },
+  { q: 'Your create_draft tool must be followed by publish_draft later. How does publish_draft know which draft?', a: ['create_draft returns a draft_id, and the model passes it back', 'The server keys drafts by the Mcp-Session-Id header', 'The server remembers the last draft on that connection'], c: 0,
+    why: ['Right. The result holds a handle, and the model passes it back as a tool argument. The server still checks that the caller may use that handle.', 'Mcp-Session-Id was removed in 2026-07-28. Servers ignore it.', 'Servers must not rely on earlier requests on the same connection. The next call may even hit another instance.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. Sources (only pages opened) and simplifications ================= */
+const SOURCES = [
+  ['JSON-RPC 2.0 Specification: request, notification, response and error objects; pre-defined error codes', 'https://www.jsonrpc.org/specification'],
+  ['MCP specification 2026-07-28, "Overview" (basic): MCP rules on ids, resultType, error codes, statelessness, _meta fields', 'https://modelcontextprotocol.io/specification/2026-07-28/basic/index'],
+  ['MCP specification, "Streamable HTTP" (revision 2026-07-28): POST rules, replies, 202, headers, HeaderMismatch, Origin, 405, backward compatibility', 'https://modelcontextprotocol.io/specification/latest/basic/transports/streamable-http'],
+  ['MCP specification, "stdio" (revision 2026-07-28): newline framing, stdout and stderr rules, shutdown', 'https://modelcontextprotocol.io/specification/latest/basic/transports/stdio'],
+  ['MCP specification 2026-07-28, "Multi Round-Trip Requests": InputRequiredResult, inputResponses, requestState, new id on retry', 'https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr'],
+  ['MCP specification 2026-07-28, "Tools": stateful tools and handles, error handling', 'https://modelcontextprotocol.io/specification/2026-07-28/server/tools'],
+  ['MCP specification 2026-07-28, "Cancellation": notifications/cancelled on stdio, closing the stream on HTTP', 'https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation'],
+  ['MCP specification 2026-07-28, "Progress": progressToken and notifications/progress', 'https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress'],
+  ['MCP specification 2026-07-28, "Discovery": server/discover request and result', 'https://modelcontextprotocol.io/specification/2026-07-28/server/discover'],
+  ['MCP docs, "Architecture overview": data layer and transport layer, statelessness', 'https://modelcontextprotocol.io/docs/learn/architecture'],
+  ['MCP specification 2026-07-28, "Key changes" changelog (vs 2025-11-25)', 'https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx'],
+  ['Node.js documentation, "Console": console.log prints to stdout, console.error to stderr', 'https://nodejs.org/api/console.html'],
+  ['vercel-labs/mcp-handler README (2.x, v2.5.0): protocol support, HTTP+SSE removed, GET/DELETE answer 405', 'https://github.com/vercel-labs/mcp-handler'],
+];
+const SIMPLIFICATIONS = [
+  'Messages are trimmed with "…". Real requests always include the _meta fields (protocolVersion and clientCapabilities, usually clientInfo). Most panels leave them out to fit.',
+  'The draft tools (create_draft, publish_draft), the handle drf_a1b2c3 and the requestState value "eyJk…" are made up for the picture.',
+  'The HTTP notification example uses "notifications/…" on purpose, because the 2026-07-28 core defines no client-to-server notification on Streamable HTTP. It shows the transport rule (202, no body), not a real method.',
+  'Real servers can also include ttlMs and cacheScope in results, and serverInfo in result _meta. They are left out.',
+  'The SSE example shows only data: lines. SSE events are separated by a blank line; other SSE fields are not shown.',
+  'The explorer always answers a request with a 200. A real server can also return errors, for example 400 for a missing header or an unsupported protocol version.',
+  'The letter analogy is a teaching device, not a technical claim.',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+
+</script>
+</body>
+</html>

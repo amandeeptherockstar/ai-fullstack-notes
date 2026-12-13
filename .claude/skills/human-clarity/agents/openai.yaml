@@ -1,0 +1,4 @@
+interface:
+  display_name: "HumanClarity"
+  short_description: "Make communication clear, natural, and easy to understand"
+  default_prompt: "Use HumanClarity to improve understanding while preserving meaning, necessary detail, and the author's voice."

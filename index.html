@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI full-stack notes: visual courses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{--bg:#f7f6f2;--surface:#fffefb;--sunk:#efede6;--text:#1d1c19;--text2:#55524a;--muted:#8a867b;--border:#e3e0d6;--border-strong:#cfcabd;
+--accent:#0f6e6a;--accent-soft:#d9efed;--blue:#2c5fa8;--blue-soft:#dfe8f6;--good:#2f7d32;--good-soft:#e3f1e3;--gray-fill:#f0eee8;--gray-stroke:#8a867b;
+--sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;--serif:"Source Serif 4",Georgia,serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#151513;--surface:#1e1e1b;--sunk:#262622;--text:#ecebe6;--text2:#b4b1a7;--muted:#858277;--border:#2f2f2a;--border-strong:#44433c;
+--accent:#5cc2bc;--accent-soft:#173b39;--blue:#8fb4ee;--blue-soft:#1c2a40;--good:#7cc77f;--good-soft:#1d3320;--gray-fill:#262622;--gray-stroke:#858277;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.6 var(--serif)}
+main{max-width:800px;margin:0 auto;padding:32px 18px 80px}
+h1{font:600 32px/1.15 var(--sans);margin:6px 0 8px}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{font:13px var(--sans);color:var(--text2);display:flex;gap:8px;flex-wrap:wrap}
+.tag{padding:3px 10px;border-radius:999px;background:var(--sunk)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.bar{height:10px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:18px 0 6px}
+.bar i{display:block;height:100%;background:var(--good)}
+.barlbl{font:13px var(--sans);color:var(--text2)}
+svg{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-top:18px}
+svg text{font-family:var(--sans)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font:13px var(--sans);color:var(--text2);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid var(--gray-stroke);background:var(--gray-fill)}
+.legend .ip::before{background:var(--blue-soft);border-color:var(--blue)}
+.legend .ms::before{background:var(--good-soft);border-color:var(--good)}
+ol{font:15px/1.6 var(--sans);color:var(--text2);padding-left:22px}
+ol b{color:var(--text)}
+a{color:var(--accent)}
+.track{font-size:12px;fill:var(--muted);letter-spacing:.05em}
+/* ==== COURSE THEME v2 (pages) ==== */
+:root{--bg:#f3f5f6;--surface:#ffffff;--sunk:#e8ecef;--text:#1b2733;--text2:#526070;--muted:#7c8794;--border:#d6dce1;--border-strong:#b9c2ca;
+--accent:#1b2733;--accent-soft:#e3e8ec;--hl:#e0901f;--gray-fill:#eef1f3;--gray-stroke:#8b96a2;
+--sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;--serif:var(--sans);--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#121a22;--surface:#18222c;--sunk:#202c37;--text:#e6ebef;--text2:#a9b4be;--muted:#7d8994;--border:#2a3642;--border-strong:#3b4855;
+--accent:#e6ebef;--accent-soft:#24313d;--hl:#f0a640;--gray-fill:#202c37;--gray-stroke:#7d8994}}
+body{-webkit-font-smoothing:antialiased}
+h1{font-weight:700;letter-spacing:-.02em}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.tag{background:none;padding:0;border-radius:0}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--text)}
+a:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+svg{border-radius:4px}
+.card{border-radius:6px}
+pre{border-radius:0 6px 6px 0;border-left:3px solid var(--text2)}
+.asof{color:var(--text2);font-weight:700}
+.track{letter-spacing:0;font-size:13px;fill:var(--text2)}
+/* ==== END COURSE THEME v2 (pages) ==== */
+</style>
+</head>
+<body>
+<main>
+<h1>AI full-stack notes</h1>
+<p>Visual, interactive courses with step-by-step walkthroughs, explorers you can play with, quizzes and dated sources. Pick a course to begin.</p>
+<section class="course"><h2><a href="output/rag-fundamentals/roadmap.html">RAG fundamentals</a></h2><p class="n">10 lessons</p><p>What RAG is, tokens, embeddings, chunking, indexing (HNSW), hybrid retrieval, reranking, evaluation, and a Next.js build with pgvector.</p><p class="links"><a href="output/rag-fundamentals/roadmap.html">Roadmap</a> <a href="output/rag-fundamentals/lessons/0001-what-rag-is.html">Start lesson 1</a> <a href="output/rag-fundamentals/reference/cheatsheet.html">Cheat sheet</a></p></section>
+<section class="course"><h2><a href="output/mcp-nextjs-auth/roadmap.html">MCP with Next.js and authentication</a></h2><p class="n">9 lessons</p><p>How MCP works on the wire, building a server in Next.js, OAuth 2.1 for MCP, handling tokens, security traps and shipping it.</p><p class="links"><a href="output/mcp-nextjs-auth/roadmap.html">Roadmap</a> <a href="output/mcp-nextjs-auth/lessons/0001-what-mcp-is.html">Start lesson 1</a> <a href="output/mcp-nextjs-auth/reference/cheatsheet.html">Cheat sheet</a></p></section>
+<section class="course"><h2><a href="output/llm-next-token/lessons/0001-how-an-llm-picks-its-next-word.html">How LLMs pick the next word</a></h2><p class="n">1 lesson</p><p>A single visual lesson on next-token prediction: probabilities, temperature and sampling.</p><p class="links"><a href="output/llm-next-token/lessons/0001-how-an-llm-picks-its-next-word.html">Start lesson 1</a></p></section>
+</main>
+<style>
+.course{border:1px solid var(--border);border-radius:12px;padding:18px 22px;margin:18px 0}
+.course h2{margin:0 0 2px} .course h2 a{color:var(--text);text-decoration:none} .course h2 a:hover{text-decoration:underline}
+.course .n{margin:0 0 8px;font-size:14px;color:var(--text2)} .course p{margin:6px 0}
+.links a{margin-right:18px}
+</style>
+</body>
+</html>

@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How an LLM picks its next word · Visual lesson</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false">☰ Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme">◐ Theme</button>
+
+<!-- EDIT: header -->
+<div class="kicker">AI fundamentals · Lesson 2</div>
+<h1>How an LLM picks its next word</h1>
+<div class="meta">
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~12 min</span>
+  <span class="tag">Needs: none</span>
+  <span class="tag">Level: beginner</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> explain, with a picture, how a language model turns text into its next word, and what the "temperature" setting changes.</p>
+
+<!-- 1. HOOK: the question + answer as one picture -->
+<span class="sec-num">1 · The question</span>
+<h2>Where does each word of an AI answer come from?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 225" role="img" aria-label="Text goes into the model, the model gives odds for each possible next token, one token is picked and added to the text, and the loop repeats.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <g class="c-gray" data-tip="The text so far: your prompt plus every token the model has already written."><rect x="20" y="70" width="150" height="56" rx="8" stroke-width=".8"/><text class="tm" x="95" y="92" text-anchor="middle">"The cat sat</text><text class="tm" x="95" y="110" text-anchor="middle">on the"</text></g>
+    <path class="arr" d="M172 98 L238 98" marker-end="url(#ah0)"/><text class="ts" x="205" y="88" text-anchor="middle">reads</text>
+    <g class="c-c1" data-tip="The language model. It reads all the text and scores every token it knows."><rect x="242" y="70" width="120" height="56" rx="8" stroke-width=".8"/><text class="tm" x="302" y="103" text-anchor="middle">LLM</text></g>
+    <path class="arr" d="M364 98 L420 98" marker-end="url(#ah0)"/><text class="ts" x="392" y="88" text-anchor="middle">odds</text>
+    <g data-tip="Odds for a few candidate tokens. They add up to 100% across all tokens the model knows.">
+      <rect x="424" y="66" width="104" height="14" rx="3" fill="var(--accent)"/><text class="ts" x="534" y="77">mat 54%</text>
+      <rect x="424" y="86" width="47" height="14" rx="3" fill="var(--accent)" opacity=".7"/><text class="ts" x="477" y="97">floor 24%</text>
+      <rect x="424" y="106" width="26" height="14" rx="3" fill="var(--accent)" opacity=".5"/><text class="ts" x="456" y="117">sofa 13%</text>
+    </g>
+    <path class="arr" d="M476 128 C476 190, 95 190, 95 130" marker-end="url(#ah0)"/>
+    <text class="ts" x="285" y="210" text-anchor="middle">picks one token, adds it to the text, repeats</text>
+  </svg>
+  <figcaption><b>The whole idea in one loop.</b> The model never writes a sentence at once. It scores every possible next token, one is picked, it is added, and the loop runs again.</figcaption>
+</figure>
+<p class="answer">An LLM writes one small piece of text at a time. Each time, it gives every possible next piece a probability, picks one, adds it, and repeats.</p>
+
+<!-- 2. PLAIN WORDS: layered explanation -->
+<span class="sec-num">2 · In plain words</span>
+<h2>A very well-read autocomplete</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>The model guesses the next small piece of text, again and again, until the answer is done.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>Your phone keyboard suggests the next word as you type. An LLM does the same job, but it has learned from far more text and it looks at the whole conversation.</p><p class="breaks">Where the analogy breaks: the keyboard shows you three options. The model scores <i>every</i> token it knows, often many thousands, and something picks one for you.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>Text is split into <span class="term" data-tip="A token is a small piece of text: a word, part of a word, or a punctuation mark. Models read and write tokens, not letters.">tokens</span>. The model reads all tokens so far and outputs a <span class="term" data-tip="A logit is a raw score. Higher means the model thinks the token fits better. Scores can be negative.">score (logit)</span> for every token in its vocabulary. A function called <span class="term" data-tip="Softmax turns any list of scores into probabilities that are all positive and add up to 1.">softmax</span> turns the scores into probabilities. One token is then chosen, usually by random sampling weighted by those probabilities.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK: guided walkthrough -->
+<span class="sec-num">3 · Watch it work</span>
+<h2>From text to the next token, step by step</h2>
+<p>Press <b>Play</b>. The animation stops after each step so you can read. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. Hover any shape for a short explanation.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 360" role="img" aria-label="Animated walkthrough of next-token prediction"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">▶ Play</button><button class="replay">↺ Replay step</button><button class="next">Next step ▸</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<!-- 4. TRY IT: explorer -->
+<span class="sec-num">4 · Try it yourself</span>
+<h2>Temperature reshapes the odds</h2>
+<p class="predict"><b>Predict first:</b> if you raise the temperature from 1.0 to 2.0, will the bar for "mat" grow or shrink? Decide, then move the slider.</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 250" role="img" aria-label="Bar chart of next-token probabilities that changes with temperature"></svg>
+  <div class="controls">
+    <label>Temperature <input type="range" id="temp" min="0.1" max="2" step="0.1" value="1" data-tip="Temperature divides every score before softmax. Low values sharpen the odds. High values flatten them."> <span class="readout" id="tempOut">1.0</span></label>
+    <button id="sample1" data-tip="Pick one token at random, weighted by the bars.">Pick 1 token</button>
+    <button id="sample20" data-tip="Pick 20 tokens to see how often each one wins.">Pick 20</button>
+    <button id="resetEx">Reset</button>
+  </div>
+  <div class="picks" id="picks" aria-live="polite">Picks will appear here.</div>
+  <figcaption><b>Watch the gap between the bars.</b> Low temperature makes the top token win almost every time. High temperature gives rare tokens a real chance. The scores themselves never change.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION: wrong vs right -->
+<span class="sec-num">5 · Common mix-up</span>
+<h2>The model does not plan the whole sentence first</h2>
+<div class="compare">
+  <div class="side wrong"><h3>✗ Wrong picture</h3><p>The model thinks up the full answer, then types it out.</p>
+    <svg viewBox="0 0 300 90" aria-hidden="true"><rect x="10" y="20" width="110" height="50" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="65" y="49" text-anchor="middle">full answer</text><path d="M122 45 L180 45" stroke="var(--bad)" fill="none" marker-end="url(#ah0)"/><text class="tm" x="240" y="49" text-anchor="middle">types it out</text></svg></div>
+  <div class="side right"><h3>✓ Better picture</h3><p>Each token is chosen from the text so far. Then the loop runs again with that token added.</p>
+    <svg viewBox="0 0 300 90" aria-hidden="true"><g font-family="var(--mono)"><rect x="10" y="30" width="52" height="28" rx="6" fill="none" stroke="var(--good)"/><text class="tm" x="36" y="49" text-anchor="middle">The</text><rect x="68" y="30" width="52" height="28" rx="6" fill="none" stroke="var(--good)"/><text class="tm" x="94" y="49" text-anchor="middle">cat</text><rect x="126" y="30" width="52" height="28" rx="6" fill="none" stroke="var(--good)"/><text class="tm" x="152" y="49" text-anchor="middle">sat</text><rect x="184" y="30" width="52" height="28" rx="6" fill="none" stroke="var(--good)" stroke-dasharray="4 3"/><text class="tm" x="210" y="49" text-anchor="middle">?</text></g><path d="M210 62 C210 86, 36 86, 36 62" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/></svg></div>
+</div>
+<p>Why it matters: an early unlucky pick changes everything after it. That is one reason the same prompt can give different answers.</p>
+
+<!-- 6. NOW: dated and sourced -->
+<span class="sec-num">6 · Where this stands now</span>
+<h2>What is current, and what is still moving</h2>
+<div class="now">
+  <div class="asof">Checked December 2026</div>
+  <ul>
+    <li>In the Hugging Face Transformers library, <code>temperature</code> defaults to 1.0 and <code>top_k</code> to 50 when a model's <code>generation_config.json</code> does not set them. <a href="#src3">[3]</a></li>
+    <li>The Hugging Face guide to text generation explains temperature, top-k and top-p sampling with runnable code. <a href="#src2">[2]</a></li>
+  </ul>
+</div>
+<div class="outlook"><span class="asof">Outlook, not fact</span><br>EDIT: put sourced forecasts here as "who expects what (source, date)". Delete this box if you found none.</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num">7 · Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In two or three sentences, explain to a friend how an LLM chooses its next word. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="An LLM…"></textarea>
+<div class="task"><b>Practice (3 min):</b> In the explorer, set temperature to 0.3 and press "Pick 20". Then set it to 1.8 and press "Pick 20" again. Write down how many different tokens appeared each time, and why.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num">8 · Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>An LLM writes one token at a time, in a loop.</li>
+  <li>Each round, it scores every token it knows (logits).</li>
+  <li>Softmax turns scores into probabilities that add up to 1.</li>
+  <li>One token is picked, usually by weighted random sampling, then added to the text.</li>
+  <li>Temperature divides the scores first: low = predictable, high = varied.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Token</dt><dd>A small piece of text the model reads and writes.</dd>
+  <dt>Logit</dt><dd>The raw score the model gives a token.</dd>
+  <dt>Softmax</dt><dd>Turns scores into probabilities that add up to 1.</dd>
+  <dt>Temperature</dt><dd>A number that sharpens (low) or flattens (high) the probabilities.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://huggingface.co/blog/how-to-generate" target="_blank" rel="noopener">Hugging Face: How to generate text</a>. It compares greedy search, sampling, temperature, top-k and top-p with code.</p>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Explain softmax simpler", "Show me the math", or "Quiz me on this tomorrow".</div>
+<div class="navrow"><a href="#">← Lesson 1: Tokens</a><a href="#">Lesson 3: Attention →</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b></p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<script src="../course.js"></script>
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. EDIT: the walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+const TOK = ['The', ' cat', ' sat', ' on', ' the'], IDS = [464, 3797, 3332, 319, 262];   // IDs illustrative
+const CAND = [' mat', ' floor', ' sofa', ' roof', ' moon'], LOGIT = [3.0, 2.2, 1.6, 0.8, -0.5];
+const PROB = softmax(LOGIT);
+const tx = i => 24 + i * 72, rowY = i => 150 + i * 36, BAR_X = 470, BAR_W = 170;
+
+chapter('1 · Text → tokens');
+step(5, 'You give the model some text. Here the prompt is "The cat sat on the".', (S, u) => {
+  add(S, u, 'prompt', text(24, 34, 'Prompt:  "The cat sat on the"', 'th', 'The text you send to the model.', 'start'));
+});
+step(6, 'First the text is split into tokens. A token is a small piece of text: a word, part of a word, or punctuation. Notice the spaces belong to the tokens.', (S, u) => {
+  TOK.forEach((t, i) => add(S, seg(u, i * .14, i * .14 + .3), 'tk' + i, chip(tx(i), 52, 66, t.replace(' ', '·'), 'c1', `Token ${i + 1}: "${t}". The dot shows a leading space.`)));
+});
+step(5, 'Each token becomes a number, its ID in the model\'s vocabulary. The model only ever sees numbers.', (S, u) => {
+  TOK.forEach((t, i) => add(S, seg(u, i * .12, i * .12 + .35), 'id' + i, text(tx(i) + 33, 96, String(IDS[i]), 'mono-t', 'A token ID. These exact numbers are for illustration; each model has its own vocabulary.')));
+  hl(S, u, ...TOK.map((_, i) => 'tk' + i));
+});
+
+chapter('2 · Score every token');
+step(6, 'The model reads all the token IDs at once. Its job: score which token should come next.', (S, u) => {
+  add(S, seg(u, 0, .35), 'model', box(24, 150, 190, 110, 'c3', 'LLM', 'The model: a large neural network trained to predict the next token.'));
+  TOK.forEach((_, i) => fly(S, seg(u, .3 + i * .1, .6 + i * .1), 'f' + i, [tx(i) + 33, 104], [119, 160]));
+  hl(S, seg(u, .3, 1), 'model');
+});
+step(7, 'Out comes a score, called a logit, for every token in the vocabulary. That is often many thousands. We show five. Higher means "fits better". Scores can be negative.', (S, u) => {
+  add(S, seg(u, 0, .2), 'a1', arrow(216, 205, 300, 205, [250, 205], [270, 205], 'The model outputs one score per vocabulary token.'));
+  add(S, seg(u, 0, .2), 'scoreHdr', text(310, 132, 'token', 'ts', null, 'start'));
+  add(S, seg(u, 0, .2), 'scoreHdr2', text(420, 132, 'score', 'ts', null, 'end'));
+  CAND.forEach((c, i) => {
+    add(S, seg(u, .15 + i * .12, .4 + i * .12), 'cl' + i, text(310, rowY(i) + 14, c.replace(' ', '·'), 'tm', `Candidate token "${c}".`, 'start'));
+    add(S, seg(u, .15 + i * .12, .4 + i * .12), 'cs' + i, text(420, rowY(i) + 14, LOGIT[i].toFixed(1), 'mono-t', `Logit (raw score) ${LOGIT[i].toFixed(1)}.`, 'end'));
+  });
+});
+step(7, 'Softmax turns the scores into probabilities. They are all positive and add up to 100%. A bigger score gets a much bigger share.', (S, u) => {
+  add(S, seg(u, 0, .2), 'probHdr', text(BAR_X, 132, 'probability', 'ts', null, 'start'));
+  CAND.forEach((c, i) => {
+    const uu = seg(u, .1 + i * .1, .5 + i * .1);
+    add(S, uu, 'b' + i, box(BAR_X, rowY(i) + 3, Math.max(2, BAR_W * PROB[i] * E(uu)), 22, 'bar', null, `"${c}": probability ${pct(PROB[i])}.`));
+    add(S, uu, 'bp' + i, text(BAR_X + BAR_W * PROB[i] + 8, rowY(i) + 14, pct(PROB[i]), 'mono-t', null, 'start'));
+  });
+  hl(S, seg(u, .1, 1), 'b0');
+});
+
+chapter('3 · Pick and repeat');
+step(6, 'One token is picked at random, weighted by these odds. "mat" is the most likely, but not certain. This time it wins.', (S, u) => {
+  hl(S, u, 'b0');
+  fly(S, seg(u, .3, .8), 'pick', [BAR_X + 60, rowY(0) + 14], [tx(5) + 33, 66]);
+  add(S, seg(u, .7, 1), 'tk5', chip(tx(5), 52, 66, '·mat', 'c2', 'The picked token, now added to the text.'));
+  hl(S, seg(u, .7, 1), 'tk5');
+});
+step(7, 'The new token is added to the text, and the whole loop runs again for the next token. It stops at a special end token or a length limit.', (S, u) => {
+  add(S, seg(u, 0, .4), 'loop', arrow(tx(5) + 33, 82, 150, 148, [tx(5) + 33, 120], [180, 110], 'The text, now one token longer, goes back into the model.'));
+  add(S, seg(u, .4, .8), 'loopLbl', text(119, 285, '↺ runs again with one more token', 'ts', null, 'middle'));
+  hl(S, seg(u, .3, 1), 'tk5', 'model');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? '❚❚ Pause' : '▶ Play'; }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. EDIT: the explorer ================= */
+(() => {
+  const svg = $('#exSvg'), slider = $('#temp'), out = $('#tempOut'), picks = $('#picks');
+  const rowH = 40, x0 = 120, W = 440;
+  function render() {
+    const T = +slider.value, P = softmax(LOGIT, T);
+    out.textContent = T.toFixed(1);
+    svg.innerHTML = `<text class="ts" x="20" y="24">token</text><text class="ts" x="${x0}" y="24">probability at temperature ${T.toFixed(1)}</text>` +
+      CAND.map((c, i) => { const y = 40 + i * rowH, w = Math.max(2, W * P[i]);
+        return `<g data-tip='"${c.trim()}": score ${LOGIT[i].toFixed(1)}, score ÷ temperature = ${(LOGIT[i] / T).toFixed(2)}, probability ${pct(P[i])}.'>
+          <text class="tm" x="20" y="${y + 15}" font-family="var(--mono)">${esc(c.replace(' ', '·'))}</text>
+          <rect x="${x0}" y="${y}" width="${W}" height="26" rx="5" fill="var(--sunk)"/>
+          <rect x="${x0}" y="${y}" width="${w.toFixed(1)}" height="26" rx="5" fill="var(--accent)" style="transition:width .35s ease"/>
+          <text class="mono-t" x="${x0 + W + 10}" y="${y + 17}">${pct(P[i])}</text></g>`; }).join(''); }
+  function pick(n) { const P = softmax(LOGIT, +slider.value), res = [];
+    for (let k = 0; k < n; k++) { let r = Math.random(), j = 0; while (j < P.length - 1 && (r -= P[j]) > 0) j++; res.push(CAND[j].trim()); }
+    const counts = {}; res.forEach(r => counts[r] = (counts[r] || 0) + 1);
+    picks.textContent = (n === 1 ? 'Picked: ' : `Picked ${n}: `) + res.join(', ') + (n > 1 ? `   →   ${Object.keys(counts).length} different tokens` : ''); }
+  slider.oninput = render;
+  $('#sample1').onclick = () => pick(1); $('#sample20').onclick = () => pick(20);
+  $('#resetEx').onclick = () => { slider.value = 1; picks.textContent = 'Picks will appear here.'; render(); };
+  render();
+})();
+
+/* ================= 6. EDIT: quiz (keep options similar in length; vary the correct position) ================= */
+const QUIZ = [
+  { q: 'What does an LLM output each time it predicts?', a: ['One finished sentence for the reply', 'A score for every token it knows', 'The three best words, ranked by length'], c: 1,
+    why: ['It never produces a whole sentence in one step. It works one token at a time.', 'Right. It outputs a logit for every vocabulary token, then softmax turns them into probabilities.', 'It scores every token, not three, and length has nothing to do with it.'] },
+  { q: 'You lower the temperature from 1.0 to 0.2. What happens?', a: ['The top token wins almost every time', 'Every token becomes equally likely', 'The model gets new, better scores'], c: 0,
+    why: ['Right. Dividing scores by a small number widens the gaps, so the top token dominates.', 'That is what a very high temperature moves toward, not a low one.', 'The scores stay the same. Temperature only changes how they become probabilities.'] },
+  { q: 'Why can the same prompt give two different answers?', a: ['The model forgets its training each time', 'The prompt is read in a random order', 'Tokens are sampled from probabilities'], c: 2,
+    why: ['Training does not change between requests.', 'Tokens are read in order every time.', 'Right. Weighted random picks can differ, and each pick changes everything after it.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '✓ ' : '✗ ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. EDIT: sources (only pages you opened) and simplifications ================= */
+const SOURCES = [
+  ['Vaswani et al., "Attention Is All You Need" (arXiv, 2017): the Transformer architecture behind modern LLMs', 'https://arxiv.org/abs/1706.03762'],
+  ['Hugging Face blog, "How to generate text" (2020): greedy search, sampling, temperature, top-k, top-p', 'https://huggingface.co/blog/how-to-generate'],
+  ['Hugging Face Transformers docs, "Generation" reference (main branch, checked Dec 2026): temperature and top_k defaults', 'https://huggingface.co/docs/transformers/main/en/main_classes/text_generation'],
+];
+const SIMPLIFICATIONS = [
+  'Only 5 candidate tokens are shown. A real vocabulary is far larger and every token gets a probability.',
+  'The token IDs and scores are made up for the picture. Real values depend on the model.',
+  'Many systems also use top-k or top-p filtering before sampling. This lesson covers temperature only.',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap · ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>

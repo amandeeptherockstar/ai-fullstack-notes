@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>Evaluating RAG: finding and answering (RAG fundamentals)</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+/* lesson 8 additions */
+pre.code{background:var(--sunk);color:var(--text);padding:12px 14px;margin:14px 0 6px;overflow:auto;font:13.5px/1.55 var(--mono);white-space:pre}
+pre.code code{background:none;padding:0;font-size:inherit;border-radius:0}
+.codelbl{font:700 14px var(--sans);color:var(--text2);margin:18px 0 0}
+.mtab{width:100%;border-collapse:collapse;font:400 15.5px/1.45 var(--sans);margin:14px 0 6px}
+.mtab th,.mtab td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--border)}
+.mtab th{font-weight:700;color:var(--text2);font-size:14px}
+.mtab td:first-child{font-weight:700;white-space:nowrap}
+.tabwrap{overflow-x:auto}
+#exSvg [data-click]{cursor:pointer}
+#exSvg [data-click]:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<!-- EDIT: header -->
+<h1>Evaluating RAG: finding and answering</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 8 of 10</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~17 min</span>
+  <span class="tag">Needs: Lesson 7 (reranking and the prompt)</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> measure whether search found the right chunks (recall@k, precision@k, MRR, nDCG) and whether the answer stayed faithful to them, and trace a wrong answer to the step that broke.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>How do you know your RAG app actually works?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 250" role="img" aria-label="A golden set of questions feeds two separate checks: did search return the expected chunks, scored with recall and MRR, and did the answer stay faithful to those chunks, scored with faithfulness.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <g class="c-gray" data-tip="A golden set: fixed test questions, each with the chunks that should be found and, ideally, a reference answer."><rect x="10" y="94" width="128" height="62" rx="6" stroke-width=".8"/><text class="tm" x="74" y="117" text-anchor="middle">Golden set</text><text class="ts" x="74" y="137" text-anchor="middle">known answers</text></g>
+    <path class="arr" d="M140 112 C155 112, 152 66, 166 66" marker-end="url(#ah0)"/>
+    <path class="arr" d="M140 138 C155 138, 152 184, 166 184" marker-end="url(#ah0)"/>
+    <rect x="170" y="14" width="500" height="104" rx="6" fill="none" stroke="var(--c1-stroke)"/>
+    <text class="th" x="184" y="36">1 · Finding: did search return the right chunks?</text>
+    <g id="hookRanks" data-tip="Search results in rank order. A check mark means this chunk is one of the expected sources for the question."></g>
+    <path class="arr" d="M444 66 L470 66" marker-end="url(#ah0)"/>
+    <g data-tip="Retrieval metrics compare the ranked list with the expected sources."><text class="tm" x="478" y="62">recall@5 = 1.00</text><text class="tm" x="478" y="84">reciprocal rank = 0.50</text></g>
+    <rect x="170" y="132" width="500" height="104" rx="6" fill="none" stroke="var(--c3-stroke)"/>
+    <text class="th" x="184" y="154">2 · Answering: did the answer stay faithful?</text>
+    <g class="c-c4" data-tip="The chunks that were put into the prompt."><rect x="184" y="168" width="130" height="50" rx="6" stroke-width=".8"/><text class="tm" x="249" y="197" text-anchor="middle">Top 3 chunks</text></g>
+    <path class="arr" d="M316 193 L338 193" marker-end="url(#ah0)"/>
+    <g class="c-c3" data-tip="The LLM writes the answer from the chunks."><rect x="340" y="168" width="64" height="50" rx="6" stroke-width=".8"/><text class="tm" x="372" y="197" text-anchor="middle">LLM</text></g>
+    <path class="arr" d="M406 193 L428 193" marker-end="url(#ah0)"/>
+    <g class="c-gray" data-tip="The answer is split into claims. Each claim is checked against the retrieved chunks."><rect x="430" y="168" width="110" height="50" rx="6" stroke-width=".8"/><text class="tm" x="485" y="187" text-anchor="middle">Answer</text><text class="ts" x="485" y="206" text-anchor="middle">claims ✓ ✗</text></g>
+    <g data-tip="Faithfulness: the share of the answer's claims that the retrieved chunks support."><text class="tm" x="556" y="187">faithfulness</text><text class="tm" x="556" y="207">= 0.50</text></g>
+  </svg>
+  <figcaption><b>Two halves, two kinds of score.</b> The top half checks search against the sources you expected. The bottom half checks whether the answer's claims come from what search returned. A wrong answer can come from either half.</figcaption>
+</figure>
+<p class="answer">Test search and answering separately, using a fixed set of questions whose right sources you already know. First check whether search found the right chunks. Then check whether the answer stayed faithful to them.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>Grade the librarian and the writer separately</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>You keep a list of test questions with known right sources, and you score two things. Did search find those sources, and did the answer stick to them?</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>A librarian fetches books and a writer writes a report from them. When the report is wrong, you ask two questions. Did the librarian bring the right book? And did the writer use it, or make things up?</p><p class="breaks">Where the analogy breaks: here the person checking the work is often another LLM. It grades quickly and at scale, but it has its own biases, so treat its grades as evidence rather than truth.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>First you build a <span class="term" data-tip="A golden dataset is a fixed set of test questions. Each has the expected source chunks and often a reference answer.">golden dataset</span>. Retrieval is scored with classic search metrics such as <span class="term" data-tip="Recall@k: of all the relevant chunks, the share that appears in the top k results.">recall@k</span> and <span class="term" data-tip="Mean reciprocal rank: for each question take 1 divided by the rank of the first relevant result, then average over questions.">MRR</span>. The answer is scored with metrics such as <span class="term" data-tip="Faithfulness: the share of claims in the answer that the retrieved context supports. It runs from 0 to 1.">faithfulness</span>, usually computed by an <span class="term" data-tip="LLM-as-judge: using a language model to grade outputs, for example to split an answer into claims and check each one.">LLM-as-judge</span>. Run the whole set again after every change, so you can see whether the change helped.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>One test question, scored and debugged</h2>
+<p>Press <b>Play</b>. The animation stops after each step so you can read. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. Hover any shape for a short explanation.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 360" role="img" aria-label="Animated walkthrough: one golden question is scored with recall, precision, reciprocal rank and nDCG, its answer is scored for faithfulness, and a debugging ladder shows where to fix a wrong answer."><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+<p class="codelbl">The answer-side metrics, as Ragas defines them</p>
+<div class="tabwrap"><table class="mtab">
+  <tr><th>Metric</th><th>What it checks</th><th>How it is scored</th></tr>
+  <tr><td>Faithfulness</td><td>Is every claim in the answer backed by the retrieved chunks?</td><td>Supported claims ÷ all claims in the answer</td></tr>
+  <tr><td>Response relevancy</td><td>Does the answer address the question? It does not check facts.</td><td>An LLM writes questions from the answer (3 by default), then takes their mean cosine similarity to the real question</td></tr>
+  <tr><td>Context precision</td><td>Are the relevant chunks ranked above the irrelevant ones?</td><td>Mean of precision@k over the ranks k that hold a relevant chunk</td></tr>
+  <tr><td>Context recall</td><td>Did retrieval bring everything the reference answer needs?</td><td>Reference-answer claims supported by the chunks ÷ all reference claims</td></tr>
+</table></div>
+<p style="font-size:16px;color:var(--text2)">Context precision and context recall also score retrieval. Their default versions use an LLM judge and a reference answer. Ragas also has non-LLM and ID-based variants that compare against expected chunk ids. Sources: the Ragas metric pages <a href="#src4">[4]</a>–<a href="#src7">[7]</a>.</p>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Move k and watch the scores and the diagnosis change</h2>
+<p class="predict"><b>Predict first:</b> when you move k from 3 to 5, will mean recall go up or down? What about precision? Which question still has recall 0 at k = 5, and what does that tell you to fix? Then click the answer chip on a row where search found the chunk, and watch its diagnosis change.</p>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 336" role="img" aria-label="Table of five test questions with their top five search results marked relevant or not. Recall, reciprocal rank and a diagnosis update as k changes."></svg>
+  <div class="controls">
+    <label>k (results kept) <input type="range" id="exK" min="1" max="5" step="1" value="3" data-tip="Only the top k results count. The rest are cut, as if they never reached the prompt."> <span class="readout" id="exKOut">3</span></label>
+    <button id="exReset">Reset</button>
+  </div>
+  <div class="picks" id="exOut" aria-live="polite"></div>
+  <figcaption><b>Watch the dashed cut line and the grey diagnosis under each question.</b> A larger k never lowers recall. It usually lets in more irrelevant chunks, so precision tends to fall, although it can rise when the extra result is relevant, as at k = 4. If a question's chunk is not in the results at all, that is a search problem, and no prompt change can fix it. If the chunk is found but below the cut, that is a context-assembly problem, which you fix with k or reranking. If the chunk is found but the answer is unfaithful, that is an answering problem. The data is invented for teaching.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>An answer can sound right and still be ungrounded</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>"I read ten answers and they sounded right, so the RAG app works."</p>
+    <svg viewBox="0 0 300 150" aria-hidden="true"><rect x="10" y="10" width="280" height="74" rx="6" fill="none" stroke="var(--bad)"/>
+      <text class="tm" x="22" y="36">Choose File &gt; Export &gt; PDF.</text><text class="tm" x="22" y="62">On mobile: Share &gt; Save as PDF.</text>
+      <text class="tm" x="22" y="118">Reads well. Looks correct.</text><text class="ts" x="22" y="138">Not checked against any source.</text></svg></div>
+  <div class="side right"><h3>Better picture</h3><p>Check each claim against the retrieved chunks, and check retrieval against the expected sources.</p>
+    <svg viewBox="0 0 300 150" aria-hidden="true"><rect x="10" y="10" width="280" height="74" rx="6" fill="none" stroke="var(--good)"/>
+      <text class="tm" x="22" y="36">Choose File &gt; Export &gt; PDF.</text><text class="tm" x="22" y="62">On mobile: Share &gt; Save as PDF.</text>
+      <text class="tm" x="22" y="118" fill="var(--good)">✓ claim 1: in source [2]</text><text class="tm" x="22" y="138" fill="var(--bad)">✗ claim 2: in no source</text></svg></div>
+</div>
+<p>Why it matters: a fluent answer can come from the model's training data instead of your docs. It may be right today and wrong after your product changes. Even an automatic score can mislead. Ragas says its response relevancy metric scores the answer "without evaluating factual accuracy" <a href="#src5">[5]</a>. Pair it with faithfulness, or with correctness against a reference answer.</p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>Evaluation tools and advice in December 2026</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026</div>
+  <ul>
+    <li><b>Ragas 0.4.4</b> (14 Nov 2026, Apache-2.0). The project now lives at <code translate="no">github.com/vibrantlabsai/ragas</code>. The old <code translate="no">ragas.metrics</code> API is deprecated in 0.4 and will be removed in 1.0, so new code uses <code translate="no">ragas.metrics.collections</code>. <a href="#src8">[8]</a> <a href="#src4">[4]</a></li>
+    <li><b>DeepEval 4.3.7</b> (1 Dec 2026) has answer relevancy, faithfulness and contextual relevancy, recall and precision, and runs in CI with <code translate="no">deepeval test run</code>. <a href="#src13">[13]</a> <a href="#src8">[8]</a></li>
+    <li><b>TruLens 2.17.1</b> (10 Dec 2026) groups its checks as the "RAG triad": context relevance, groundedness and answer relevance. <a href="#src12">[12]</a></li>
+    <li><b>LangSmith</b> (Python SDK 0.16.12) has a RAG tutorial with four evaluators. Only correctness needs a reference answer. <a href="#src14">[14]</a> <b>Arize Phoenix</b> 23.0.0 and <b>Braintrust</b> 0.57.0 (tracing, datasets, scorers) were also released this month. <a href="#src15">[15]</a> <a href="#src8">[8]</a></li>
+    <li><b>Judges have biases.</b> Zheng et al. (2023) name position bias, verbosity bias and self-enhancement bias. GPT-4 as a judge agreed with humans over 80% of the time, about as often as humans agree with each other. <a href="#src9">[9]</a></li>
+    <li><b>Anthropic's eval advice:</b> grade with a different model from the one that wrote the output, give the grader a detailed rubric, and constrain its output. More questions with automated grading beat fewer hand-graded ones. <a href="#src10">[10]</a></li>
+  </ul>
+</div>
+<p class="codelbl">Score faithfulness with Ragas 0.4 (from the Ragas docs, adapted to our example)</p>
+<pre class="code"><code>from openai import AsyncOpenAI
+from ragas.llms import llm_factory
+from ragas.metrics.collections import Faithfulness
+
+llm = llm_factory("gpt-4o-mini", client=AsyncOpenAI())
+scorer = Faithfulness(llm=llm)
+
+# await needs an async function or a notebook
+result = await scorer.ascore(
+    user_input="How do I export my notes to PDF?",
+    response="Choose File > Export > PDF. On mobile: Share > Save as PDF.",
+    retrieved_contexts=["Open the note. Choose File > Export > PDF."],
+)
+print(result.value)   # 0.0 to 1.0; here we expect about 0.5</code></pre>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>A colleague says, "Our RAG bot gave a wrong answer, so the model is bad." In three or four sentences, explain how you would find out which step actually failed, and which number you would look at for each step. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="First I would check…"></textarea>
+<div class="task"><b>Practice (about 10 min):</b> Write 10 golden questions for a set of docs you know (your own product, or the Acme Notes example). For each, note the chunk or section that should answer it. Run them through your vector search with k = 5. In a spreadsheet, mark each result relevant or not, then compute recall@5 and MRR. Which questions miss completely, and what do they have in common?</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>Evaluate two halves separately: finding (retrieval) and answering (generation).</li>
+  <li>Recall@k asks "did we find it?", and precision@k asks "how much noise came with it?" MRR and nDCG reward finding it near the top.</li>
+  <li>Faithfulness asks whether each claim in the answer is backed by the retrieved chunks.</li>
+  <li>LLM judges are fast but biased. Use a different model as judge, a clear rubric, and many questions.</li>
+  <li>Debug in order: was the right chunk retrieved, did it reach the prompt, did the answer use it?</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Golden dataset</dt><dd>A fixed set of test questions with expected sources and, often, reference answers.</dd>
+  <dt>Recall@k</dt><dd>The share of all relevant chunks that appear in the top k results.</dd>
+  <dt>Precision@k</dt><dd>The share of the top k results that are relevant.</dd>
+  <dt>MRR</dt><dd>Mean reciprocal rank: the average of 1 ÷ rank of the first relevant result.</dd>
+  <dt>nDCG</dt><dd>A 0 to 1 score that rewards relevant results more the higher they rank.</dd>
+  <dt>Faithfulness</dt><dd>The share of the answer's claims that the retrieved context supports.</dd>
+  <dt>LLM-as-judge</dt><dd>Using an LLM to grade outputs against a rubric.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/" target="_blank" rel="noopener">Ragas: Available metrics</a>. Each metric page shows its formula and a worked example.</p>
+<details>
+  <summary><b>Go deeper</b></summary>
+  <ul>
+    <li><b>Where the golden set comes from.</b> Start with real user questions, including the edge cases <a href="#src10">[10]</a>. Ragas can also generate a synthetic test set from your documents. Its default mix is 50% single-hop specific, 25% multi-hop abstract and 25% multi-hop specific questions, and you are expected to review them before use <a href="#src16">[16]</a>.</li>
+    <li><b>One number Anthropic uses:</b> its Contextual Retrieval post reports "1 minus recall@20" as the retrieval failure rate. In Anthropic's words it "measures the percentage of relevant documents that fail to be retrieved within the top 20 chunks". So a failure rate of 5.7% means that, on average, 5.7% of the relevant chunks were missing from the top 20 <a href="#src11">[11]</a>.</li>
+    <li><b>nDCG with grades.</b> In the walkthrough each chunk is relevant (1) or not (0). nDCG also works with graded relevance, such as 2 for "answers it" and 1 for "related" <a href="#src1">[1]</a>.</li>
+    <li><b>Other automatic scores.</b> OpenAI's accuracy guide suggests ROUGE, BERTScore and an LLM evaluator (G-Eval) for automated evaluation <a href="#src17">[17]</a>.</li>
+  </ul>
+</details>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Work through nDCG with me again", "How many golden questions do I need?", or "Quiz me on this tomorrow".</div>
+<div class="navrow"><a href="0007-reranking-and-prompt.html">Lesson 7: Reranking and the prompt</a><a href="0009-build-in-nextjs.html">Lesson 9: Build it in Next.js</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b></p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<!-- Course list for the sidebar: <concept-slug>/course.js (window.COURSE). Remove this line for a standalone lesson; the sidebar then shows only this lesson's sections. -->
+<script src="../course.js"></script>
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. EDIT: the walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+// One golden question and its top 5 results (invented Acme Notes data).
+const RES = ['Billing FAQ › Invoices', 'Export your notes › Export to PDF', 'Print a note › Save or print', 'Export your notes › Overview', 'Import notes › From Evernote'];
+const REL = [0, 1, 0, 1, 0];
+const ry = r => 84 + r * 36;
+const MET = ['mR1', 'mR2', 'mR3', 'mP1', 'mP2', 'mM1', 'mM2', 'mN1', 'mN2', 'mN3'];
+
+chapter('1 · Score the search');
+step(6, 'A golden question has two parts: the question, and the chunks that should answer it. Here two chunks are relevant, "Export to PDF" and the export overview.', (S, u) => {
+  add(S, seg(u, 0, .3), 'hq', text(20, 16, 'golden question', 'ts', null, 'start'));
+  add(S, seg(u, 0, .4), 'gq', box(20, 26, 370, 34, 'gray', '"How do I export my notes to PDF?"', 'A test question from the golden set.'));
+  add(S, seg(u, .4, .6), 'he', text(404, 16, 'expected sources (relevant)', 'ts', null, 'start'));
+  add(S, seg(u, .5, .8), 'eA', box(404, 26, 130, 34, 'c2', 'Export to PDF', 'Expected chunk: it holds the exact steps.'));
+  add(S, seg(u, .6, .9), 'eB', box(542, 26, 130, 34, 'c2', 'Export overview', 'Expected chunk: it says PDF export exists.'));
+});
+step(5, 'Run the question through your search. These are its top 5 results, in rank order. Only the order matters for these metrics, not the scores.', (S, u) => {
+  RES.forEach((t, r) => { const uu = seg(u, r * .12, r * .12 + .35);
+    add(S, uu, 'n' + r, text(28, ry(r) + 14, String(r + 1), 'ts'));
+    add(S, uu, 'r' + r, box(44, ry(r), 300, 28, 'c2', t, `Search result at rank ${r + 1}.`)); });
+});
+step(5, 'Mark each result by whether it is one of the expected chunks. Results 2 and 4 are relevant. Results 1, 3 and 5 are not.', (S, u) => {
+  RES.forEach((t, r) => add(S, seg(u, r * .12, r * .12 + .35), 'm' + r, text(362, ry(r) + 14, REL[r] ? '✓' : '✗', 'th', REL[r] ? 'Relevant: an expected source.' : 'Not relevant to this question.')));
+  hl(S, seg(u, .2, 1), 'r1', 'r3');
+});
+step(7, 'Recall@k asks how many of all the relevant chunks are in the top k. With k = 3 we found 1 of 2, so recall@3 = 0.50. With k = 5 it is 1.00.', (S, u) => {
+  add(S, seg(u, 0, .3), 'k3', box(38, 80, 336, 3 * 36, 'frame', null, 'The top 3 results.', { dash: true }));
+  add(S, seg(u, 0, .3), 'k3t', text(352, 72, 'top 3', 'ts'));
+  add(S, seg(u, .3, .6), 'mR1', text(404, 96, 'Recall@3 = 1 / 2 = 0.50', 'th', 'Relevant chunks in the top 3, divided by all relevant chunks.', 'start'));
+  add(S, seg(u, .4, .7), 'mR2', text(404, 116, 'found 1 of the 2 relevant chunks', 'ts', null, 'start'));
+  add(S, seg(u, .6, .9), 'mR3', text(404, 136, 'Recall@5 = 2 / 2 = 1.00', 'ts', null, 'start'));
+  hl(S, seg(u, .2, 1), 'k3');
+});
+step(6, 'Precision@k asks how much of the top k is relevant. One of the top 3 is, so precision@3 = 0.33. The other two are noise that would sit in the prompt.', (S, u) => {
+  add(S, seg(u, .1, .4), 'mP1', text(404, 170, 'Precision@3 = 1 / 3 = 0.33', 'th', 'Relevant results in the top 3, divided by 3.', 'start'));
+  add(S, seg(u, .2, .5), 'mP2', text(404, 190, 'share of the top 3 that is relevant', 'ts', null, 'start'));
+  hl(S, seg(u, .3, 1), 'r0', 'r2');
+});
+step(6, 'Reciprocal rank looks only at the first relevant result. It is at rank 2, so the score is 1/2 = 0.50. MRR is this number averaged over all golden questions.', (S, u) => {
+  add(S, seg(u, .1, .4), 'mM1', text(404, 224, 'Reciprocal rank = 1 / 2 = 0.50', 'th', '1 divided by the rank of the first relevant result.', 'start'));
+  add(S, seg(u, .2, .5), 'mM2', text(404, 244, 'first relevant result is at rank 2', 'ts', null, 'start'));
+  hl(S, seg(u, .3, 1), 'r1');
+});
+step(8, 'nDCG rewards relevant results more when they rank higher. Each hit counts 1 / log2(rank + 1), and the total is divided by the total for the best possible order. Here the list scores 0.65 of the ideal.', (S, u) => {
+  add(S, seg(u, .1, .4), 'mN1', text(404, 278, 'nDCG@5 = 1.06 / 1.63 = 0.65', 'th', 'Discounted gain of this list divided by the gain of the ideal order.', 'start'));
+  add(S, seg(u, .3, .6), 'mN2', text(404, 298, 'list: 1/log2(3) + 1/log2(5) = 1.06', 'ts', null, 'start'));
+  add(S, seg(u, .5, .8), 'mN3', text(404, 318, 'ideal: 1/log2(2) + 1/log2(3) = 1.63', 'ts', null, 'start'));
+  hl(S, seg(u, .3, 1), 'r1', 'r3');
+});
+
+chapter('2 · Score the answer');
+step(7, 'Now the other half. The top 3 chunks went into the prompt, and the LLM wrote an answer. A judge LLM splits the answer into separate claims.', (S, u) => {
+  const gone = seg(u, 0, .25);
+  ['hq', 'he', 'eA', 'eB', 'k3', 'k3t', ...MET].forEach(id => del(S, gone, id));
+  RES.forEach((t, r) => ['n', 'r', 'm'].forEach(p => del(S, gone, p + r)));
+  add(S, seg(u, .2, .45), 'ctx', box(20, 84, 310, 122, 'c4', null, 'The top 3 chunks, as they were placed in the prompt.'));
+  add(S, seg(u, .25, .5), 'ctxT', text(32, 104, 'Context sent to the LLM (top 3)', 'th', null, 'start'));
+  [['cx1', 130, '[1] Invoices: download past invoices…'], ['cx2', 150, '[2] Open the note. Choose File >'], ['cx2b', 168, '     Export > PDF.'], ['cx3', 190, '[3] Print: use File > Print…']]
+    .forEach(([id, y, s], k) => add(S, seg(u, .3 + k * .05, .55 + k * .05), id, text(32, y, s, 'ts', null, 'start')));
+  add(S, seg(u, .5, .75), 'ans', box(350, 84, 320, 122, 'gray', null, 'The answer the LLM wrote, split into claims by a judge LLM.'));
+  add(S, seg(u, .55, .8), 'ansT', text(362, 104, 'Answer, split into claims', 'th', null, 'start'));
+  add(S, seg(u, .65, .9), 'cl1', text(362, 134, '1. Choose File > Export > PDF. [2]', 'tm', 'Claim 1.', 'start'));
+  add(S, seg(u, .75, 1), 'cl2', text(362, 162, '2. On mobile: Share > Save as PDF.', 'tm', 'Claim 2.', 'start'));
+  hl(S, seg(u, .5, 1), 'ans');
+});
+step(8, 'Faithfulness checks each claim against the retrieved chunks. Claim 1 is in chunk [2]. Claim 2, about mobile, is in no chunk. One of two claims is supported, so faithfulness = 0.50.', (S, u) => {
+  add(S, seg(u, 0, .3), 'lnk', arrow(300, 158, 358, 134, [325, 158], [335, 134], 'Claim 1 matches chunk [2].'));
+  add(S, seg(u, .2, .45), 'v1', text(652, 134, '✓', 'th', 'Supported by chunk [2].'));
+  add(S, seg(u, .4, .65), 'v2', text(652, 162, '✗', 'th', 'Not supported by any retrieved chunk. It may be true, but it did not come from your docs.'));
+  add(S, seg(u, .6, .85), 'f1', text(350, 228, 'Faithfulness = 1 / 2 = 0.50', 'th', null, 'start'));
+  add(S, seg(u, .7, .95), 'f2', text(350, 248, 'supported claims ÷ all claims', 'ts', null, 'start'));
+});
+step(7, 'Response relevancy asks a different question: does the answer address what was asked? Here it does, so the score is high. It does not check whether the facts are true.', (S, u) => {
+  add(S, seg(u, .1, .5), 'rr1', text(20, 228, 'Response relevancy ≈ 0.9 (illustrative)', 'th', 'How well the answer addresses the question. Not a fact check.', 'start'));
+  add(S, seg(u, .3, .7), 'rr2', text(20, 248, 'on topic, but not a fact check', 'ts', null, 'start'));
+});
+step(8, 'An LLM computes these scores, and LLM judges have known biases. They can favour an answer because of where it appears, favour longer answers, and favour their own writing. So use a different model as the judge.', (S, u) => {
+  add(S, seg(u, 0, .3), 'jg', box(20, 276, 150, 48, 'c3', 'LLM judge', 'The model that grades. Its scores depend on which model you pick.'));
+  add(S, seg(u, .25, .5), 'b1', box(190, 286, 110, 28, 'gray', 'position bias', 'Prefers an answer because of where it appears, such as first.'));
+  add(S, seg(u, .35, .6), 'b2', box(310, 286, 120, 28, 'gray', 'verbosity bias', 'Prefers longer answers, even when they are not better.'));
+  add(S, seg(u, .45, .7), 'b3', box(440, 286, 180, 28, 'gray', 'self-enhancement bias', 'Prefers answers written by itself.'));
+  add(S, seg(u, .7, 1), 'jt', text(190, 334, 'use a different model as judge, with a clear rubric', 'ts', null, 'start'));
+  hl(S, seg(u, 0, 1), 'jg');
+});
+
+chapter('3 · Find the broken step');
+step(8, 'A user reports a wrong answer. The first question is whether the right chunk was retrieved at all. If it was not, no prompt change can help. Fix search, and measure it with recall@k.', (S, u) => {
+  ['gq', 'ctx', 'ctxT', 'cx1', 'cx2', 'cx2b', 'cx3', 'ans', 'ansT', 'cl1', 'cl2', 'lnk', 'v1', 'v2', 'f1', 'f2', 'rr1', 'rr2', 'jg', 'b1', 'b2', 'b3', 'jt'].forEach(id => del(S, seg(u, 0, .25), id));
+  add(S, seg(u, .2, .4), 'wa', box(20, 14, 220, 36, 'gray', 'Wrong answer reported', 'Where debugging starts.'));
+  add(S, seg(u, .3, .5), 'a0', arrow(60, 52, 60, 76, [60, 60], [60, 68]));
+  add(S, seg(u, .35, .6), 'Q1', box(20, 78, 300, 40, 'c1', 'Was the right chunk retrieved?', 'Look at the search results for this question.'));
+  add(S, seg(u, .55, .7), 'n1', arrow(322, 98, 378, 98, [340, 98], [360, 98]));
+  add(S, seg(u, .55, .7), 'n1t', text(350, 88, 'no', 'ts'));
+  add(S, seg(u, .6, .85), 'F1', box(380, 78, 290, 40, 'c1', 'Fix search: chunks, hybrid, rerank', 'Retrieval problem. Lessons 4 to 7 hold the fixes.'));
+  add(S, seg(u, .7, 1), 'h1', text(384, 136, 'measure: recall@k, MRR', 'ts', null, 'start'));
+  hl(S, seg(u, .35, 1), 'Q1');
+});
+step(7, 'If it was retrieved, did it reach the prompt? Reranking, the top-k cut and the token budget can all drop it. Check the prompt you logged.', (S, u) => {
+  add(S, seg(u, 0, .25), 'y1', arrow(60, 120, 60, 154, [60, 132], [60, 142]));
+  add(S, seg(u, 0, .25), 'y1t', text(68, 138, 'yes', 'ts', null, 'start'));
+  add(S, seg(u, .2, .45), 'Q2', box(20, 156, 300, 40, 'c4', 'Did it reach the prompt?', 'Look at the prompt your app actually sent.'));
+  add(S, seg(u, .45, .6), 'n2', arrow(322, 176, 378, 176, [340, 176], [360, 176]));
+  add(S, seg(u, .45, .6), 'n2t', text(350, 166, 'no', 'ts'));
+  add(S, seg(u, .5, .75), 'F2', box(380, 156, 290, 40, 'c4', 'Fix assembly: k, order, budget', 'Context-assembly problem. Lesson 7.'));
+  add(S, seg(u, .6, .9), 'h2', text(384, 214, 'check: the logged prompt', 'ts', null, 'start'));
+  hl(S, seg(u, .2, 1), 'Q2');
+});
+step(8, 'If it reached the prompt, did the answer stay faithful to it? If not, tighten the prompt rules or try another model. To recap, check finding first, then the prompt, then the answer.', (S, u) => {
+  add(S, seg(u, 0, .2), 'y2', arrow(60, 198, 60, 232, [60, 210], [60, 220]));
+  add(S, seg(u, 0, .2), 'y2t', text(68, 216, 'yes', 'ts', null, 'start'));
+  add(S, seg(u, .15, .4), 'Q3', box(20, 234, 300, 40, 'c3', 'Did the answer stay faithful to it?', 'Score the answer\'s claims against the chunks.'));
+  add(S, seg(u, .35, .5), 'n3', arrow(322, 254, 378, 254, [340, 254], [360, 254]));
+  add(S, seg(u, .35, .5), 'n3t', text(350, 244, 'no', 'ts'));
+  add(S, seg(u, .4, .65), 'F3', box(380, 234, 290, 40, 'c3', 'Fix prompt rules or the model', 'Generation problem. The right facts were there, but not used.'));
+  add(S, seg(u, .5, .75), 'h3', text(384, 292, 'measure: faithfulness', 'ts', null, 'start'));
+  add(S, seg(u, .6, .8), 'y3', arrow(60, 276, 60, 306, [60, 286], [60, 296]));
+  add(S, seg(u, .7, 1), 'fin', text(24, 326, 'All yes? Check the expected answer in the golden set itself.', 'ts', null, 'start'));
+  hl(S, seg(u, .15, 1), 'Q3');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. EDIT: the explorer ================= */
+// Hook figure: the ranked list with relevance marks (same data as the walkthrough).
+$('#hookRanks').innerHTML = REL.map((r, i) => `<g class="c-c2"><rect x="${184 + i * 52}" y="50" width="44" height="28" rx="5" stroke-width=".8"/><text class="tm" x="${206 + i * 52}" y="69" text-anchor="middle">${i + 1}</text></g><text class="th" x="${206 + i * 52}" y="102" text-anchor="middle">${r ? '✓' : '✗'}</text>`).join('');
+
+(() => {
+  const svg = $('#exSvg'), kIn = $('#exK'), kOut = $('#exKOut'), out = $('#exOut');
+  // Five golden questions. rel = relevance of the top 5 results; total = all relevant chunks that exist. Invented data.
+  const QS = [
+    { q: 'Export notes to PDF?', rel: [0, 1, 0, 1, 0], total: 2, faith: false, note: 'The answer added a mobile step that no chunk supports.' },
+    { q: 'Reset my password?', rel: [1, 1, 0, 0, 0], total: 2, faith: true, note: 'Both relevant chunks are at the top.' },
+    { q: 'Charged twice?', rel: [0, 0, 0, 1, 0], total: 1, faith: true, note: 'The one relevant chunk is at rank 4.' },
+    { q: 'ERR-4012 on sync?', rel: [0, 0, 0, 0, 0], total: 1, faith: false, note: 'The relevant chunk exists but is not in the top 5. Exact codes are where keyword search helps (Lesson 6).' },
+    { q: 'Share with my team?', rel: [1, 0, 1, 0, 0], total: 2, faith: true, note: 'Relevant chunks at ranks 1 and 3.' },
+  ];
+  const init = QS.map(x => x.faith);
+  const cx = j => 196 + j * 38, rowY = i => 46 + i * 50, f2 = v => v.toFixed(2);
+  const stats = (x, k) => { const top = x.rel.slice(0, k), found = top.reduce((a, b) => a + b, 0), first = top.indexOf(1);
+    return { found, recall: found / x.total, prec: found / k, rr: first < 0 ? 0 : 1 / (first + 1) }; };
+  const diag = (x, s) => s.found === 0 ? (x.rel.some(r => r) ? ['cut by k (found lower)', 'var(--bad)'] : ['search missed it', 'var(--bad)']) : !x.faith ? ['answer not grounded', 'var(--bad)'] : ['OK', 'var(--good)'];
+  function render() {
+    const k = +kIn.value; kOut.textContent = k;
+    let h = `<text class="ts" x="16" y="26">question</text><text class="ts" x="${cx(0)}" y="26">ranked results 1 to 5</text>
+      <text class="ts" x="420" y="26" text-anchor="middle">recall@${k}</text><text class="ts" x="482" y="26" text-anchor="middle">RR@${k}</text><text class="ts" x="592" y="26" text-anchor="middle">answer (click)</text>
+      <line x1="${cx(k) - 3}" x2="${cx(k) - 3}" y1="36" y2="292" stroke="var(--hl)" stroke-width="2" stroke-dasharray="5 4" data-tip="The cut. Only results left of this line count, as if only the top ${k} reached the prompt."/>`;
+    const S = QS.map(x => stats(x, k));
+    QS.forEach((x, i) => { const y = rowY(i), s = S[i], [dt, dc] = diag(x, s);
+      h += `<g data-tip="${esc(x.q + ' ' + x.note)}"><text class="tm" x="16" y="${y + 9}">${esc(x.q)}</text><text class="ts" x="16" y="${y + 31}" style="fill:${dc}">${dt}</text></g>`;
+      x.rel.forEach((r, j) => { const on = j < k;
+        h += `<g opacity="${on ? 1 : .35}" data-tip="Rank ${j + 1}: ${r ? 'relevant (an expected source)' : 'not relevant'}${on ? '' : '. Cut: outside the top ' + k}."><rect x="${cx(j)}" y="${y - 6}" width="32" height="28" rx="4" fill="${r ? 'var(--good-soft)' : 'var(--sunk)'}" stroke="${r ? 'var(--good)' : 'var(--border-strong)'}"/><text class="th" x="${cx(j) + 16}" y="${y + 13}" text-anchor="middle" style="fill:${r ? 'var(--good)' : 'var(--text2)'}">${r ? '✓' : '✗'}</text></g>`; });
+      h += `<text class="mono-t" x="420" y="${y + 12}" text-anchor="middle" data-tip="Found ${s.found} of ${x.total} relevant chunks in the top ${k}.">${s.found}/${x.total} = ${f2(s.recall)}</text>
+        <text class="mono-t" x="482" y="${y + 12}" text-anchor="middle" data-tip="${s.rr ? 'First relevant result at rank ' + Math.round(1 / s.rr) : 'No relevant result in the top ' + k + ', so 0'}.">${f2(s.rr)}</text>
+        <g ${s.found ? `data-click="${i}" tabindex="0" role="button" aria-pressed="${x.faith}" aria-label="Answer ${i + 1}: ${x.faith ? 'faithful' : 'not faithful'}. Press to toggle." data-tip="Click to toggle. Faithful means every claim in the answer is backed by the retrieved chunks."` : `opacity=".4" aria-disabled="true" data-tip="Nothing relevant reached the prompt, so faithfulness cannot help here. Fix retrieval or k first."`}>
+          <rect x="540" y="${y - 6}" width="104" height="28" rx="14" fill="${x.faith ? 'var(--good-soft)' : 'var(--bad-soft)'}" stroke="${x.faith ? 'var(--good)' : 'var(--bad)'}"/>
+          <text class="tm" x="592" y="${y + 13}" text-anchor="middle" style="fill:${x.faith ? 'var(--good)' : 'var(--bad)'}">${x.faith ? 'faithful' : 'not faithful'}</text></g>`; });
+    const mean = f => S.reduce((a, s) => a + f(s), 0) / S.length, mr = mean(s => s.recall), mp = mean(s => s.prec), mrr = mean(s => s.rr), nf = QS.filter(x => x.faith).length;
+    h += `<line x1="12" x2="668" y1="298" y2="298" stroke="var(--border-strong)"/>
+      <text class="th" x="16" y="320">Average over 5 questions</text>
+      <text class="th" x="420" y="320" text-anchor="middle" data-tip="Mean recall@${k}.">${f2(mr)}</text>
+      <text class="th" x="482" y="320" text-anchor="middle" data-tip="MRR@${k}: the mean of the reciprocal ranks.">${f2(mrr)}</text>
+      <text class="th" x="592" y="320" text-anchor="middle" data-tip="Answers marked faithful.">${nf} of 5</text>`;
+    svg.innerHTML = h;
+    const miss = QS.filter((x, i) => S[i].found === 0 && !x.rel.some(r => r)).length, cut = QS.filter((x, i) => S[i].found === 0 && x.rel.some(r => r)).length, ungr = QS.filter((x, i) => S[i].found > 0 && !x.faith).length;
+    out.textContent = `k = ${k}. Mean recall@${k} = ${f2(mr)}, mean precision@${k} = ${f2(mp)}, MRR@${k} = ${f2(mrr)}. Faithful answers: ${nf} of 5. Diagnosis: ${miss} search ${miss === 1 ? 'miss' : 'misses'}, ${cut} cut by k, ${ungr} found but ungrounded.`;
+  }
+  const toggle = el => { const i = +el.dataset.click; QS[i].faith = !QS[i].faith; render(); const again = svg.querySelector(`[data-click="${i}"]`); if (again && document.activeElement !== again && el === document.activeElement) again.focus(); };
+  svg.addEventListener('click', e => { const el = e.target.closest('[data-click]'); if (el) toggle(el); });
+  svg.addEventListener('keydown', e => { const el = e.target.closest('[data-click]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(el); } });
+  kIn.oninput = render;
+  $('#exReset').onclick = () => { kIn.value = 3; QS.forEach((x, i) => x.faith = init[i]); render(); };
+  render();
+})();
+
+/* ================= 6. EDIT: quiz (keep options similar in length; vary the correct position) ================= */
+const QUIZ = [
+  { q: 'A question has 2 relevant chunks. Search returns them at ranks 3 and 5. What are recall@3 and the reciprocal rank?', a: ['Recall@3 = 0.33, reciprocal rank = 0.50', 'Recall@3 = 1.00, reciprocal rank = 0.33', 'Recall@3 = 0.50, reciprocal rank = 0.33'], c: 2,
+    why: ['0.33 would be precision@3 (1 of 3 results). Recall divides by the 2 relevant chunks. And the first hit is at rank 3, not 2.', 'Only one of the two relevant chunks is in the top 3, so recall@3 is 0.50, not 1.00.', 'Right. One of 2 relevant chunks is in the top 3, so recall@3 = 0.50. The first hit is at rank 3, so 1/3 = 0.33.'] },
+  { q: 'Recall@20 is already 1.00 on your golden set. Why might you still care about MRR or nDCG?', a: ['Rank matters, since a chunk at rank 18 may be cut or used poorly', 'MRR and nDCG also check whether the final answer is factually correct', 'Recall@20 is unreliable unless the golden set has over 1,000 questions'], c: 0,
+    why: ['Right. If you keep fewer than 20, or the chunk sits mid-prompt, a low rank hurts. MRR and nDCG reward finding it near the top.', 'They are retrieval metrics. They look at ranks of relevant chunks, not at the answer text.', 'There is no such threshold. Recall@20 is a sound measure, but it ignores order within the top 20.'] },
+  { q: 'Your logs show the right chunk was retrieved at rank 1 and was in the prompt. Faithfulness is 0.4. Where do you work first?', a: ['Chunking and hybrid search, to retrieve better chunks', 'The prompt rules or the generation model', 'A larger k, so more chunks reach the prompt'], c: 1,
+    why: ['Retrieval already worked, because the chunk was found at rank 1.', 'Right. The facts were in front of the model, but most claims were not backed by them. That is a generation problem.', 'More chunks add noise. The right chunk was already there at rank 1.'] },
+  { q: 'Response relevancy is 0.95, yet users report wrong answers. What is the most likely explanation?', a: ['The judge model must be broken, because the scores are too high', 'Relevancy checks the answer is on topic, not that it is correct', 'High relevancy proves retrieval worked, so the users are mistaken'], c: 1,
+    why: ['High scores are not a sign of a broken judge. The metric simply measures something else.', 'Right. Ragas says this metric scores the answer "without evaluating factual accuracy". Check faithfulness and correctness too.', 'Relevancy scores the answer against the question. It says nothing about retrieval or truth.'] },
+  { q: 'You use the same model to answer and to judge, and longer answers keep scoring higher. What should you change?', a: ['Judge with a different model, a clear rubric and a constrained output', 'Ask the generator to write longer answers, since the judge prefers them', 'Stop measuring and rely on a few manual spot checks instead'], c: 0,
+    why: ['Right. This addresses self-enhancement and verbosity bias, and follows Anthropic\'s grading advice.', 'That games the judge. The scores rise, but answers do not get better.', 'Anthropic advises more questions with automated grading over a few hand-graded ones. Fix the judge instead.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. EDIT: sources (only pages you opened) and simplifications ================= */
+const SOURCES = [
+  ['Wikipedia, "Evaluation measures (information retrieval)" (opened 13 Dec 2026): recall, precision@k, DCG and nDCG', 'https://en.wikipedia.org/wiki/Evaluation_measures_(information_retrieval)'],
+  ['Wikipedia, "Mean reciprocal rank" (opened 13 Dec 2026): the MRR formula', 'https://en.wikipedia.org/wiki/Mean_reciprocal_rank'],
+  ['Ragas docs, "Available metrics" (updated 16 Dec 2025): the list of RAG metrics', 'https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/'],
+  ['Ragas docs, "Faithfulness" (opened 13 Dec 2026): formula, collections API code, result.value', 'https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/'],
+  ['Ragas docs, "Answer Relevance" (opened 13 Dec 2026): 3 generated questions by default; "without evaluating factual accuracy"', 'https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_relevance/'],
+  ['Ragas docs, "Context Precision" (opened 13 Dec 2026): mean of precision@k over relevant ranks', 'https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/'],
+  ['Ragas docs, "Context Recall" (opened 13 Dec 2026): reference claims supported by the context', 'https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/'],
+  ['PyPI release data (queried 13 Dec 2026): ragas 0.4.4, deepeval 4.3.7, trulens 2.17.1, arize-phoenix 23.0.0, langsmith 0.16.12, braintrust 0.57.0', 'https://pypi.org/pypi/ragas/json'],
+  ['Zheng et al., "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena" (arXiv 2306.05685, 9 Jun 2023): judge biases, over 80% agreement', 'https://arxiv.org/abs/2306.05685'],
+  ['Claude docs, "Develop tests" (opened 13 Dec 2026): grade with a different model, rubrics, volume over hand grading', 'https://platform.claude.com/docs/en/test-and-evaluate/develop-tests'],
+  ['Anthropic, "Introducing Contextual Retrieval" (19 Sep 2024): failure rate = 1 minus recall@20', 'https://www.anthropic.com/news/contextual-retrieval'],
+  ['TruLens docs, "The RAG Triad" (opened 13 Dec 2026)', 'https://www.trulens.org/getting_started/core_concepts/rag_triad/'],
+  ['DeepEval docs, "Metrics introduction" (opened 13 Dec 2026): RAG metrics and deepeval test run', 'https://deepeval.com/docs/metrics-introduction'],
+  ['LangSmith docs, "Evaluate a RAG application" (opened 13 Dec 2026): four evaluators', 'https://docs.langchain.com/langsmith/evaluate-rag-tutorial'],
+  ['Braintrust docs (opened 13 Dec 2026): tracing, datasets, scorers', 'https://docs.braintrust.dev/'],
+  ['Ragas docs, "Testset generation for RAG" (opened 13 Dec 2026): synthetic questions and the default mix', 'https://docs.ragas.io/en/stable/getstarted/rag_testset_generation/'],
+  ['OpenAI docs, "Optimizing LLM accuracy" (opened 13 Dec 2026): ROUGE, BERTScore and G-Eval', 'https://developers.openai.com/api/docs/guides/optimizing-llm-accuracy'],
+];
+const SIMPLIFICATIONS = [
+  'Acme Notes, its documents, the search results and the answers are invented for teaching.',
+  'Relevance is shown as yes or no. Real golden sets can grade relevance (for example 0, 1, 2), which nDCG supports.',
+  'The explorer counts reciprocal rank as 0 when no relevant result is in the top k ("RR@k"). Plain MRR has no cut-off.',
+  'Faithfulness is shown as a yes or no toggle in the explorer. Ragas scores it from 0 to 1 as a share of supported claims.',
+  'The response relevancy value of about 0.9 is illustrative, not computed.',
+  'The walkthrough scores retrieval with expected chunk ids. Ragas offers this too (ID-based and non-LLM variants), but its default context precision and recall use an LLM judge.',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>

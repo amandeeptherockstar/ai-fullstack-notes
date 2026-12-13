@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>Retrieval: vector, keyword and hybrid (RAG fundamentals)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* keep spaces in SVG labels and message panels (aligned columns, indented JSON) */
+svg text{white-space:pre}
+
+/* lesson-specific */
+/* walkthrough: rank connectors (styled by tooltip prefix; the engine stays untouched) */
+#wt path.arr[data-tip^="Rank"]{stroke-dasharray:3 3}
+/* explorer */
+#qBtns button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.rrfmath{font:400 14px/1.6 var(--mono);color:var(--text2);margin-top:8px;border-top:1px solid var(--border);padding-top:6px}
+.rrfmath div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rrfmath div.ans{color:var(--text);font-weight:600}
+.mono-block{font:400 15px/1.6 var(--mono);overflow-x:auto}
+details.deeper{margin-top:22px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px 0}
+details.deeper summary{font:700 17px var(--sans);cursor:pointer}
+details.deeper p{font-size:18px}
+pre.code{background:var(--surface);padding:12px 14px;overflow-x:auto;font:400 14px/1.5 var(--mono)}
+pre.code code{background:none;padding:0;font-size:inherit}
+
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>Retrieval: vector, keyword and hybrid</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 6 of 10</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~16 min</span>
+  <span class="tag">Needs: lesson 5</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> explain how vector search and BM25 keyword search each rank chunks, say when each one wins, and merge their lists with Reciprocal Rank Fusion (RRF), working out the scores by hand.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>How does retrieval pick the right chunks for a question?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 236" role="img" aria-label="The question goes to two searches. Vector search ranks chunks by closeness in meaning; keyword search ranks them by matching words with BM25. Reciprocal Rank Fusion merges the two ranked lists into one, and the top chunks go into the prompt.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <g class="c-gray" data-tip="The user's question. This one contains an exact error code."><rect x="10" y="96" width="132" height="44" rx="8" stroke-width=".8"/><text class="tm" x="76" y="113" text-anchor="middle">"ERR-4012 when</text><text class="tm" x="76" y="129" text-anchor="middle">syncing"</text></g>
+    <path class="arr" d="M144 110 C170 80, 180 62, 206 60" marker-end="url(#ah0)"/><text class="ts" x="160" y="62" text-anchor="middle">embed</text>
+    <path class="arr" d="M144 126 C170 156, 180 174, 206 176" marker-end="url(#ah0)"/><text class="ts" x="160" y="184" text-anchor="middle">split into words</text>
+    <g class="c-c1" data-tip="Vector search: finds chunks whose embeddings are closest to the question's embedding. Good at meaning and paraphrases."><rect x="208" y="34" width="150" height="52" rx="8" stroke-width=".8"/><text class="tm" x="283" y="54" text-anchor="middle">vector search</text><text class="tm" x="283" y="71" text-anchor="middle">(meaning)</text></g>
+    <g class="c-gray" data-tip="Keyword search with BM25: scores chunks by the words they share with the question. Good at exact codes, names and IDs."><rect x="208" y="150" width="150" height="52" rx="8" stroke-width=".8"/><text class="tm" x="283" y="170" text-anchor="middle">keyword search</text><text class="tm" x="283" y="187" text-anchor="middle">(BM25, words)</text></g>
+    <path class="arr" d="M360 60 C392 62, 400 96, 424 106" marker-end="url(#ah0)"/><text class="ts" x="398" y="56" text-anchor="middle">ranked list</text>
+    <path class="arr" d="M360 176 C392 174, 400 140, 424 130" marker-end="url(#ah0)"/><text class="ts" x="398" y="194" text-anchor="middle">ranked list</text>
+    <g class="c-c4" data-tip="Reciprocal Rank Fusion: merges ranked lists using only each chunk's rank in each list."><rect x="426" y="92" width="110" height="52" rx="8" stroke-width=".8"/><text class="tm" x="481" y="112" text-anchor="middle">merge with</text><text class="tm" x="481" y="129" text-anchor="middle">RRF</text></g>
+    <path class="arr" d="M538 118 L566 118" marker-end="url(#ah0)"/>
+    <g class="c-c4" data-tip="The final top-k chunks. They go into the prompt (lesson 7)."><rect x="568" y="92" width="104" height="52" rx="8" stroke-width=".8"/><text class="tm" x="620" y="112" text-anchor="middle">top-k</text><text class="tm" x="620" y="129" text-anchor="middle">chunks</text></g>
+    <text class="ts" x="620" y="166" text-anchor="middle">to the prompt</text>
+  </svg>
+  <figcaption><b>Two searches, one list.</b> Vector search finds chunks that mean the same thing. Keyword search finds chunks that use the same words. Hybrid search runs both and merges the lists by rank.</figcaption>
+</figure>
+<p class="answer">Retrieval ranks your chunks for one question and keeps the top few. Vector search ranks them by meaning, and keyword search ranks them by the words they share with the question. Hybrid search runs both and merges the two lists, so each search covers what the other one misses.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>Two librarians, one shortlist</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>Retrieval asks "which of my chunks best answer this question?" and returns the best few, in order from best to worst.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>You ask two librarians. One understands what you mean, even in other words, but is vague about exact part numbers. The other only checks the index at the back of each book for your exact words. You merge their two shortlists, and a book that both of them name goes to the top.</p><p class="breaks">Where the analogy breaks: neither search understands anything. One compares lists of numbers (embeddings), and the other counts words. The merge also ignores how sure each one was. It only uses the order of each list.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p><span class="term" data-tip="Vector search: rank chunks by the similarity between their embeddings and the query's embedding, using the index from lesson 5.">Vector search</span> embeds the question and returns the <span class="term" data-tip="Top-k: keep only the k best-ranked results, for example the best 5.">top-k</span> nearest chunk vectors. <span class="term" data-tip="BM25 (Best Matching 25): a keyword ranking formula. It scores a chunk by the query words it contains, with rare words counting more.">BM25</span> scores each chunk by the query words it contains, using an <span class="term" data-tip="An inverted index maps each word to the chunks that contain it, so lookup by word is fast and exact.">inverted index</span>. <span class="term" data-tip="Hybrid search: run vector search and keyword search, then merge the two result lists.">Hybrid search</span> runs both and merges the two lists, usually with <span class="term" data-tip="Reciprocal Rank Fusion: each chunk gets 1 / (k + rank) from every list it appears in, and the sums decide the final order. This k is a constant, not the top-k.">Reciprocal Rank Fusion (RRF)</span>. <span class="term" data-tip="Metadata filters: conditions on chunk fields like product, language or permissions, for example WHERE lang = 'en'.">Metadata filters</span> can also limit both searches to chunks the user is allowed to see.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>One question through vector, keyword and hybrid search</h2>
+<p>Press <b>Play</b>. The animation stops after each step so you can read. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. The corpus is eight small Acme Notes help chunks. The BM25 numbers are computed live from their text, but the vector scores are made up for illustration.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 384" role="img" aria-label="Animated walkthrough: vector search ranks five chunks, BM25 keyword search ranks the chunks that share words, and Reciprocal Rank Fusion merges both lists."><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Merge two ranked lists with RRF, and change k</h2>
+<p>Pick a question. The left list is vector search, with illustrative scores. The right list is BM25, computed live from the eight chunks. The middle list is the RRF merge, and the math is shown below it. The green outline marks the chunk that holds the answer.</p>
+<p class="predict"><b>Predict first:</b> for "ERR-4012 when syncing", the answer chunk is 4th in the vector list and 1st in the BM25 list. Where will it land after the merge? Then try the third question: can the merge push the right chunk <i>down</i>? Finally, drag k down to 0 there and watch what moves.</p>
+<div class="controls" id="qBtns" role="group" aria-label="Pick a question"></div>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 276" role="img" aria-label="Three ranked lists: vector search on the left, the RRF merge in the middle and BM25 on the right, with lines linking each chunk to its merged position."></svg>
+  <div class="controls">
+    <label data-tip="k is the RRF smoothing constant, not the number of results kept (top-k). Small k makes rank 1 count far more than rank 2. Large k makes the ranks count more evenly.">RRF k <input type="range" id="kS" min="0" max="100" step="1" value="60"> <span class="readout" id="kOut">60</span></label>
+  </div>
+  <div class="rrfmath" id="rrfMath" aria-live="polite"></div>
+  <figcaption id="exCap"><b>Watch the bars in the middle.</b> They show each merged score next to the top one.</figcaption>
+</figure>
+
+<!-- 5. MIX-UP -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>Vector search does not replace keyword search</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>"Embeddings understand meaning, so keyword search is obsolete. Top 3 by vector is enough."</p>
+    <svg viewBox="0 0 300 150" aria-hidden="true">
+      <text class="ts" x="10" y="16">vector top 3 for "ERR-4012 when syncing"</text>
+      <g><rect x="10" y="26" width="200" height="24" rx="5" fill="var(--c2-fill)" stroke="var(--c2-stroke)"/><text class="tm" x="20" y="42">1  Sync problems</text></g>
+      <g><rect x="10" y="56" width="200" height="24" rx="5" fill="var(--c2-fill)" stroke="var(--c2-stroke)"/><text class="tm" x="20" y="72">2  Set up a new device</text></g>
+      <g><rect x="10" y="86" width="200" height="24" rx="5" fill="var(--c2-fill)" stroke="var(--c2-stroke)"/><text class="tm" x="20" y="102">3  Reset your password</text></g>
+      <line x1="10" y1="118" x2="290" y2="118" stroke="var(--bad)" stroke-dasharray="4 3"/>
+      <text class="ts" x="10" y="138">Error codes (the answer) is 4th: cut off</text>
+    </svg></div>
+  <div class="side right"><h3>Better picture</h3><p>Run both and merge. The exact code pulls the answer up from BM25, and meaning still counts.</p>
+    <svg viewBox="0 0 300 150" aria-hidden="true">
+      <text class="ts" x="10" y="16">hybrid (RRF) top 3 for the same question</text>
+      <g><rect x="10" y="26" width="200" height="24" rx="5" fill="var(--c2-fill)" stroke="var(--c2-stroke)"/><text class="tm" x="20" y="42">1  Sync problems</text></g>
+      <g><rect x="10" y="56" width="200" height="24" rx="5" fill="var(--c2-fill)" stroke="var(--good)" stroke-width="2.2"/><text class="tm" x="20" y="72">2  Error codes</text></g>
+      <g><rect x="10" y="86" width="200" height="24" rx="5" fill="var(--c2-fill)" stroke="var(--c2-stroke)"/><text class="tm" x="20" y="102">3  Set up a new device</text></g>
+      <line x1="10" y1="118" x2="290" y2="118" stroke="var(--good)" stroke-dasharray="4 3"/>
+      <text class="ts" x="10" y="138">the answer is in the top 3</text>
+    </svg></div>
+</div>
+<p>The reverse is also true. Keyword search alone misses paraphrases, because "switched phones" never matches "new device". In Anthropic's Contextual Retrieval tests, contextual embeddings alone cut the top-20 retrieval failure rate by 35%. Adding contextual BM25 raised the cut to 49%. <a href="#src5">[5]</a></p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>Hybrid search, filters and query rewriting today</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026</div>
+  <ul>
+    <li><b>RRF's k = 60 is a convention, not a tuned optimum.</b> Cormack, Clarke and Büttcher fixed it in a pilot study and never changed it (SIGIR 2009). Their paper ranks from 1. <a href="#src1">[1]</a> With top-5 lists, k changes the order only when it is very small, below about 3. Above that, a chunk near the top of both lists always beats a chunk that only one list ranks first.</li>
+    <li><b>Engines differ.</b> Qdrant ranks from 0 and uses a default k of 2. Since v1.16 you can set k = 60 yourself. It also offers DBSF, which normalizes scores instead of using ranks. <a href="#src3">[3]</a></li>
+    <li><b>BM25 defaults:</b> Elasticsearch uses BM25 by default, with k1 = 1.2 and b = 0.75. <a href="#src4">[4]</a></li>
+    <li><b>In Postgres:</b> the pgvector README suggests combining it with Postgres full-text search for hybrid search, and merging results with RRF or a cross-encoder. <a href="#src6">[6]</a></li>
+    <li><b>Filters on an approximate index</b> run after the index scan, so they can leave too few rows. pgvector 1.0 turns on iterative index scans for HNSW by default, so filtered queries keep scanning when too few rows match. Before that, ef_search 40 with a filter matching 10% of rows returned about 4 rows on average <a href="#src10">[10]</a>. For filters that match few rows, a normal B-tree index on the filter column and exact search can work well. <a href="#src6">[6]</a></li>
+    <li><b>Query rewriting:</b> Rewrite-Retrieve-Read (Ma et al., 2023) adds a step that rewrites the question before retrieval. HyDE (Gao et al., Dec 2022) asks an LLM to write a hypothetical answer, embeds that, and retrieves real chunks near it. <a href="#src7">[7]</a> <a href="#src8">[8]</a></li>
+  </ul>
+</div>
+<p>RRF needs no library. Here is a sketch in TypeScript, written for this lesson from the paper's formula (ranks start at 1):</p>
+<pre class="code"><code><span class="cm">// lists: one array of chunk ids per search, best first</span>
+export function rrf(lists: string[][], k = 60): [string, number][] {
+  const score = new Map&lt;string, number&gt;();
+  for (const list of lists) {
+    list.forEach((id, i) =&gt; {
+      const rank = i + 1;
+      score.set(id, (score.get(id) ?? 0) + 1 / (k + rank));
+    });
+  }
+  return [...score].sort((a, b) =&gt; b[1] - a[1]);
+}
+
+<span class="cm">// rrf([vectorIds, bm25Ids]).slice(0, 5)  -&gt; your final top 5</span></code></pre>
+
+<!-- 7. CHECK -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Recall it without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In three sentences, explain to a teammate why your RAG app should run both vector and keyword search, and how RRF combines them. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="Vector search is good at…, but…"></textarea>
+<div class="task"><b>Practice (5–10 min):</b> Write down five real questions your users would ask your app. Mark each one "meaning" (paraphrase, vague wording) or "exact" (codes, names, IDs, versions). Then compute RRF by hand for one: take a chunk ranked 2nd by vector and 5th by keyword, and another ranked 1st by vector only. Which one wins with k = 60? With k = 1?</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>Retrieval returns the top-k chunks for a question, in order.</li>
+  <li>Vector search wins on meaning and paraphrases, but it can miss exact codes and names.</li>
+  <li>BM25 wins on exact words. Rare terms count most, repeats add less and less, and long chunks are scaled down.</li>
+  <li>RRF merges lists by rank, with score = Σ 1 / (k + rank). The original paper uses k = 60, and engine defaults vary. Chunks that both lists rank well rise to the top.</li>
+  <li>Filters on product, language or permissions narrow what may be returned. On an ANN index, check that they still return enough rows.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Top-k</dt><dd>The k best-ranked results a search returns.</dd>
+  <dt>BM25</dt><dd>A keyword ranking formula built from term frequency, rarity (IDF) and chunk length.</dd>
+  <dt>TF</dt><dd>Term frequency: how often a query word appears in a chunk.</dd>
+  <dt>IDF</dt><dd>Inverse document frequency: rare words get a higher weight.</dd>
+  <dt>k1, b</dt><dd>BM25 settings. k1 sets how fast repeated words stop adding score, and b sets how much chunk length matters.</dd>
+  <dt>Hybrid search</dt><dd>Running both vector and keyword search, then merging the results.</dd>
+  <dt>RRF</dt><dd>Reciprocal Rank Fusion: merge ranked lists with 1 / (k + rank). This k is a smoothing constant, not the top-k.</dd>
+  <dt>Metadata filter</dt><dd>A condition on chunk fields that limits which chunks can be returned.</dd>
+  <dt>HyDE</dt><dd>Searching with the embedding of a hypothetical answer that an LLM wrote.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noopener">Anthropic, "Introducing Contextual Retrieval"</a> (19 Sep 2024). It shows embeddings plus BM25 plus reranking with measured failure rates, and leads into lesson 7.</p>
+<details class="deeper"><summary>Go deeper: the full BM25 formula</summary>
+<p>For a query Q with terms q<sub>i</sub> and a chunk D:</p>
+<p class="mono-block">score(D, Q) = Σ IDF(q<sub>i</sub>) · f(q<sub>i</sub>, D) · (k1 + 1) / ( f(q<sub>i</sub>, D) + k1 · (1 − b + b · |D| / avgdl) )</p>
+<p class="mono-block">IDF(q<sub>i</sub>) = ln( (N − n(q<sub>i</sub>) + 0.5) / (n(q<sub>i</sub>) + 0.5) + 1 )</p>
+<p>f is how often the term appears in the chunk, |D| is the chunk's length in words, avgdl is the average length, N is the number of chunks and n(q<sub>i</sub>) is how many chunks contain the term. k1 controls how fast repeats saturate (Wikipedia gives a usual range of 1.2 to 2.0), and b controls how much length matters. BM25 grew out of the probabilistic relevance framework of Robertson, Spärck Jones and others in the 1970s and 1980s. "Okapi" was the City University London system that used it. <a href="#src2">[2]</a> <a href="#src9">[9]</a></p>
+<p>Anthropic describes BM25 as building on TF-IDF, adding length normalization and term-frequency saturation.</p>
+</details>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Compute BM25 for another chunk with me", "When should I not use hybrid search?", or "Quiz me on this tomorrow".</div>
+<div class="navrow"><a href="0005-indexing.html">Lesson 5: Indexing</a><a href="0007-reranking-and-prompt.html">Lesson 7: Reranking and the prompt</a></div>
+
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b></p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+<!-- Course list for the sidebar: <concept-slug>/course.js (window.COURSE). Remove this line for a standalone lesson; the sidebar then shows only this lesson's sections. -->
+<script src="../course.js"></script>
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. EDIT: the walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+/* Shared data: eight Acme Notes help chunks (example text written for this course). BM25 is computed for real;
+   vector scores are illustrative (no embedding model runs in this page). */
+const DOCS = [
+  ['Export your notes', 'To export a note to PDF, open the note and choose File > Export > PDF. You can also export a whole notebook as Markdown.'],
+  ['Print a note', 'To print a note, choose File > Print. On a Mac you can also save the printout as a PDF.'],
+  ['Billing FAQ', 'Plans are billed monthly or yearly. Download invoices from Settings > Billing.'],
+  ['Reset your password', 'Forgot your password? Click Forgot password on the sign-in page and follow the link in the email.'],
+  ['Error codes', 'ERR-4012: your session token expired. Sign out, then sign in again. ERR-5001: storage is full.'],
+  ['Sync problems', 'If your notes stop syncing, check your internet connection, then sign out and sign in again.'],
+  ['Set up a new device', 'Install Acme on your new phone and sign in with the same account. Everything you wrote downloads automatically.'],
+  ['Deleted notes', 'Deleted notes stay in Trash for 30 days. Open Trash and choose Restore.'],
+];
+const QUERIES = [
+  { q: 'How do I export my notes to PDF?', answer: 0, vec: [.82, .71, .30, .20, .22, .38, .35, .41] },
+  { q: 'ERR-4012 when syncing', answer: 4, vec: [.21, .18, .25, .45, .44, .74, .52, .33] },
+  { q: 'Switched phones, all my notes vanished', answer: 6, vec: [.28, .20, .22, .32, .19, .61, .69, .55] },
+];
+const K1 = 1.2, B = .75, TOPN = 5;
+const tok = s => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const DT = DOCS.map(d => tok(d[1])), NDOC = DT.length, AVGDL = DT.reduce((a, d) => a + d.length, 0) / NDOC;
+const dfOf = t => DT.filter(d => d.includes(t)).length;
+const idfOf = t => Math.log((NDOC - dfOf(t) + .5) / (dfOf(t) + .5) + 1);
+const tfPart = (f, len) => f * (K1 + 1) / (f + K1 * (1 - B + B * len / AVGDL));
+const bm25 = (qs, i) => [...new Set(tok(qs))].reduce((s, t) => { const f = DT[i].filter(x => x === t).length; return f ? s + idfOf(t) * tfPart(f, DT[i].length) : s; }, 0);
+const vecList = Q => Q.vec.map((s, i) => [i, s]).sort((a, b) => b[1] - a[1]).slice(0, TOPN);
+const bmList = Q => DOCS.map((_, i) => [i, bm25(Q.q, i)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, TOPN);
+function fuse(lists, k) { const m = new Map();
+  lists.forEach((L, li) => L.forEach(([id], r) => { const e = m.get(id) || { id, parts: [null, null], s: 0 }; e.parts[li] = r + 1; e.s += 1 / (k + r + 1); m.set(id, e); }));
+  return [...m.values()].sort((a, b) => b.s - a.s); }
+const f2 = x => x.toFixed(2), f4 = x => x.toFixed(4);
+
+/* walkthrough uses question 2 */
+const WQ = QUERIES[1], WV = vecList(WQ), WB = bmList(WQ), WF = fuse([WV, WB], 60);
+const VX = 8, MX = 234, KX = 460, ry = i => 128 + i * 34;
+const ANS = WQ.answer, ansV = WV.findIndex(x => x[0] === ANS), ansF = WF.findIndex(x => x.id === ANS);
+const row = (S, u, pre, col, i, id, score, tip) => {   // left column: rank, score, box; others: rank, box, score
+  const L = col === VX, bx = L ? col + 52 : col + 16;
+  add(S, u, pre + 'r' + i, text(col + (col === MX ? 8 : 6), ry(i) + 13, String(i + 1), 'ts'));
+  add(S, u, pre + 'b' + i, box(bx, ry(i), 156, 26, 'c2', DOCS[id][0], tip));
+  if (score != null) add(S, u, pre + 's' + i, text(L ? col + 18 : col + 178, ry(i) + 13, score, 'mono-t', null, 'start')); };
+const LOUT = VX + 212, LIN = MX + 2, ROUT = KX + 2, RIN = MX + 174;
+const ord = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+const panel = (S, u) => add(S, u, 'pan', box(8, 312, 670, 64, 'frame', null, 'Working notes for this step.'));
+const pline = (S, u, id, y, s, c = 'mono-t') => add(S, u, id, text(22, y, s, c, null, 'start'));
+const clearP = (S, u, ids) => ids.forEach(id => del(S, u, id));
+const errF = DT[ANS].filter(x => x === 'err').length, errTF = tfPart(errF, DT[ANS].length), n4012TF = tfPart(1, DT[ANS].length);
+const syncId = WB[1] ? WB[1][0] : 5;
+
+chapter('1 · Vector search');
+step(5, 'A user asks: "ERR-4012 when syncing". Retrieval has to find the few chunks, out of all eight, that are most likely to hold the answer.', (S, u) => {
+  add(S, u, 'q', box(240, 12, 200, 34, 'gray', WQ.q, 'The question. It contains an exact error code.')); hl(S, u, 'q');
+});
+step(6, 'Vector search first embeds the question, using the same model that embedded the chunks. The result is one query vector.', (S, u) => {
+  add(S, seg(u, 0, .4), 'qa', arrow(240, 34, VX + 130, 62, [190, 40], [VX + 130, 44], 'The question is embedded.'));
+  add(S, seg(u, .3, .7), 'qv', box(VX + 52, 64, 156, 28, 'c1', 'query vector', 'The question as an embedding: about a thousand numbers.'));
+  hl(S, seg(u, .3, 1), 'qv');
+});
+step(7, `The index returns the top-k chunks whose vectors are closest to it. Here k = ${TOPN}. The numbers are cosine similarities, where higher means closer in meaning.`, (S, u) => {
+  add(S, seg(u, 0, .2), 'vh', text(VX, 112, 'Vector search · cosine', 'th', null, 'start'));
+  WV.forEach(([id, s], i) => row(S, seg(u, .15 + i * .12, .4 + i * .12), 'v', VX, i, id, f2(s), `${DOCS[id][0]}: cosine ${f2(s)} (illustrative).`));
+});
+step(7, `The chunk with the answer, "Error codes", is only number ${ansV + 1}. In this illustrative example the embedding picked up "a sync problem", but the exact code ERR-4012 barely changed it. With k = 3, the answer would be cut.`, (S, u) => {
+  hl(S, u, 'vb' + ansV);
+});
+
+chapter('2 · Keyword search (BM25)');
+step(6, 'Keyword search starts by splitting the question into terms. This demo lowercases the text and splits it at spaces and punctuation, so "ERR-4012" becomes "err" and "4012".', (S, u) => {
+  add(S, seg(u, 0, .3), 'ka', arrow(440, 34, KX + 100, 62, [520, 40], [KX + 100, 44], 'The question is split into terms.'));
+  const W = { err: 40, '4012': 48, when: 48, syncing: 66 }; let x = KX;
+  tok(WQ.q).forEach((t, i) => { add(S, seg(u, .25 + i * .12, .5 + i * .12), 'kt' + i, chip(x, 64, W[t] || 50, t, 'gray', `Query term "${t}".`)); x += (W[t] || 50) + 5; });
+});
+step(6, 'An inverted index lists, for every word, the chunks that contain it, so looking up a word is exact and fast. The word "when" is in no chunk, so it adds nothing.', (S, u) => {
+  add(S, seg(u, 0, .2), 'kh', text(KX, 112, 'Inverted index lookup', 'th', null, 'start'));
+  tok(WQ.q).forEach((t, i) => { const hits = DOCS.filter((_, j) => DT[j].includes(t)).map(d => d[0]);
+    add(S, seg(u, .15 + i * .15, .4 + i * .15), 'ii' + i, text(KX, ry(i) + 13, `${t.padEnd(8)}→ ${hits.length ? hits.join(', ') : '(no chunk)'}`, 'mono-t', `"${t}" appears in ${hits.length} of ${NDOC} chunks.`, 'start')); });
+});
+step(7, `The first weight is IDF, which makes rare words count more. "4012" is in 1 of ${NDOC} chunks, so its IDF is ${f2(idfOf('4012'))}. A word in 3 of ${NDOC} chunks would get only ${f2(Math.log((NDOC - 3 + .5) / 3.5 + 1))}.`, (S, u) => {
+  panel(S, seg(u, 0, .2));
+  pline(S, seg(u, .2, .5), 'p1', 330, `IDF(4012) = ln((${NDOC} − 1 + 0.5) / (1 + 0.5) + 1) = ${f2(idfOf('4012'))}`);
+  pline(S, seg(u, .5, .8), 'p2', 354, 'rare word → big weight; a word found in most chunks → weight near 0', 'ts');
+  hl(S, seg(u, .2, 1), 'pan');
+});
+step(7, `The second weight is term frequency, with saturation. "err" appears twice in "Error codes". Two hits count more than one, but not twice as much, because k1 = ${K1} limits how much repeats add.`, (S, u) => {
+  clearP(S, seg(u, 0, .2), ['p1', 'p2']);
+  pline(S, seg(u, .15, .35), 'p3', 326, 'TF part for a word seen 1, 2, 4, 8 times (average-length chunk; the ceiling is k1 + 1 = 2.2):', 'ts');
+  [1, 2, 4, 8].forEach((f, i) => { const v = tfPart(f, AVGDL), x = 22 + i * 164, uu = seg(u, .3 + i * .12, .55 + i * .12);
+    add(S, uu, 'tfl' + i, text(x, 354, f + '×', 'tm', null, 'start'));
+    add(S, uu, 'tfb' + i, box(x + 26, 346, 50 * v, 14, 'bar', null, `Seen ${f} times: TF part ${f2(v)}.`));
+    add(S, uu, 'tfv' + i, text(x + 32 + 50 * v, 354, f2(v), 'mono-t', null, 'start')); });
+});
+step(7, `The third weight is length. The same single hit counts more in a short chunk than in a long one, controlled by b = ${B}. Here one hit is worth ${f2(tfPart(1, 11))} in an 11-word chunk and ${f2(tfPart(1, 23))} in a 23-word chunk.`, (S, u) => {
+  clearP(S, seg(u, 0, .2), ['p3', 'tfl0', 'tfl1', 'tfl2', 'tfl3', 'tfb0', 'tfb1', 'tfb2', 'tfb3', 'tfv0', 'tfv1', 'tfv2', 'tfv3']);
+  [[11, 'short chunk, 11 words'], [23, 'long chunk, 23 words']].forEach(([len, lab], i) => { const v = tfPart(1, len), y = 322 + i * 26, uu = seg(u, .25 + i * .2, .55 + i * .2);
+    add(S, uu, 'lnl' + i, text(22, y + 8, lab, 'tm', null, 'start'));
+    add(S, uu, 'lnb' + i, box(200, y, 120 * v, 16, 'bar', null, `One hit in a ${len}-word chunk: TF part ${f2(v)}.`));
+    add(S, uu, 'lnv' + i, text(206 + 120 * v, y + 8, f2(v), 'mono-t', null, 'start')); });
+});
+step(8, `For each query word, BM25 multiplies IDF by the TF part, then adds up the results. "Error codes" scores ${f2(bm25(WQ.q, ANS))} and comes first. "${DOCS[syncId][0]}" matches only "syncing". The other chunks share no words, so they are not in this list.`, (S, u) => {
+  clearP(S, seg(u, 0, .2), ['lnl0', 'lnl1', 'lnb0', 'lnb1', 'lnv0', 'lnv1']);
+  tok(WQ.q).forEach((_, i) => del(S, seg(u, 0, .3), 'ii' + i));
+  mv(S, seg(u, .1, .3), 'kh', { s: 'BM25 keyword search' });
+  WB.forEach(([id, s], i) => row(S, seg(u, .3 + i * .15, .55 + i * .15), 'k', KX, i, id, f2(s), `${DOCS[id][0]}: BM25 score ${f2(s)}, computed from the chunk text.`));
+  pline(S, seg(u, .5, .8), 'p4', 330, `Error codes = ${f2(idfOf('err'))} × ${f2(errTF)} (err ×${errF}) + ${f2(idfOf('4012'))} × ${f2(n4012TF)} (4012) = ${f2(bm25(WQ.q, ANS))}`);
+  hl(S, seg(u, .3, 1), 'kb0');
+});
+
+chapter('3 · Hybrid with RRF');
+step(7, 'Now there are two lists with scores on different scales. Cosine is at most 1, while BM25 has no fixed top. Adding the raw scores would let BM25 drown out meaning, so RRF uses only each chunk\'s rank.', (S, u) => {
+  del(S, seg(u, 0, .2), 'p4');
+  pline(S, seg(u, .2, .5), 'p5', 330, `cosine ${f2(WV[0][1])}  vs  BM25 ${f2(WB[0][1])}: different scales, so compare ranks instead`);
+  hl(S, seg(u, .2, 1), 'vb0', 'kb0');
+});
+step(8, `RRF gives each chunk 1 / (k + rank) from every list it is in, with k = 60. This k is a smoothing constant, not the top-k from step 3. "Error codes" is number ${ansV + 1} by vector and number 1 by BM25.`, (S, u) => {
+  del(S, seg(u, 0, .2), 'p5');
+  add(S, seg(u, 0, .2), 'mh', text(MX, 112, 'Hybrid · RRF (k = 60)', 'th', null, 'start'));
+  pline(S, seg(u, .15, .45), 'p6', 330, 'RRF(chunk) = Σ 1 / (k + rank)      k = 60, ranks start at 1');
+  pline(S, seg(u, .45, .75), 'p7', 354, `Error codes = 1/(60 + ${ansV + 1}) + 1/(60 + 1) = ${f4(1 / (60 + ansV + 1))} + ${f4(1 / 61)} = ${f4(WF[ansF].s)}`);
+  add(S, seg(u, .3, .6), 'cv' + ANS, arrow(LOUT, ry(ansV) + 13, LIN, ry(ansF) + 13, [LOUT + 14, ry(ansV) + 13], [LIN - 14, ry(ansF) + 13], `Rank ${ansV + 1} in the vector list.`));
+  add(S, seg(u, .3, .6), 'ck' + ANS, arrow(ROUT, ry(0) + 13, RIN, ry(ansF) + 13, [ROUT - 26, ry(0) + 13], [RIN + 26, ry(ansF) + 13], 'Rank 1 in the BM25 list.'));
+  row(S, seg(u, .55, .85), 'm', MX, ansF, ANS, null, `Error codes: RRF ${f4(WF[ansF].s)}.`);
+  hl(S, seg(u, .55, 1), 'mb' + ansF);
+});
+step(8, `Each chunk\'s scores are summed, and the merged list is sorted. "Sync problems" is high in both lists, so it leads. "Error codes" rises from ${ord(ansV + 1)} to ${ord(ansF + 1)}, so the answer is now near the top.`, (S, u) => {
+  WF.slice(0, TOPN).forEach((e, i) => { if (e.id === ANS) return; const uu = seg(u, .1 + i * .12, .4 + i * .12);
+    if (e.parts[0]) add(S, uu, 'cv' + e.id, arrow(LOUT, ry(e.parts[0] - 1) + 13, LIN, ry(i) + 13, [LOUT + 14, ry(e.parts[0] - 1) + 13], [LIN - 14, ry(i) + 13], `Rank ${e.parts[0]} in the vector list.`));
+    if (e.parts[1]) add(S, uu, 'ck' + e.id, arrow(ROUT, ry(e.parts[1] - 1) + 13, RIN, ry(i) + 13, [ROUT - 26, ry(e.parts[1] - 1) + 13], [RIN + 26, ry(i) + 13], `Rank ${e.parts[1]} in the BM25 list.`));
+    row(S, uu, 'm', MX, i, e.id, null, `${DOCS[e.id][0]}: RRF ${f4(e.s)}.`); });
+  mv(S, seg(u, .6, .8), 'p6', { s: 'Merged: ' + WF.slice(0, 3).map(e => `${DOCS[e.id][0]} ${f4(e.s)}`).join('  ·  ') });
+  mv(S, seg(u, .6, .8), 'p7', { s: WF.slice(3, TOPN).map(e => `${DOCS[e.id][0]} ${f4(e.s)}`).join('  ·  ') });
+  hl(S, seg(u, .7, 1), 'mb' + ansF);
+});
+step(8, 'Filters narrow the search to chunks this user is allowed to get, for example by product, language and permissions. Apply the same filter to both searches, before the merge.', (S, u) => {
+  ['p6', 'p7'].forEach(id => del(S, seg(u, 0, .2), id));
+  add(S, seg(u, .1, .4), 'filt', box(490, 322, 176, 28, 'gray', "filter: lang = 'en'", 'A metadata filter: only chunks whose lang field is en can be returned.'));
+  pline(S, seg(u, .4, .7), 'p8', 330, 'In pgvector, a WHERE filter on HNSW runs after the index scan.', 'ts');
+  pline(S, seg(u, .55, .85), 'p9', 354, 'Iterative scans (default in 1.0) keep scanning to return enough rows.', 'ts');
+  hl(S, seg(u, .1, 1), 'filt');
+});
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. EDIT: the explorer (vector list, BM25 list and the RRF merge, live) ================= */
+(() => {
+  const svg = $('#exSvg'), kS = $('#kS'), math = $('#rrfMath'), btns = $('#qBtns');
+  const CX = [8, 234, 460], Y0 = 40, RH = 42;
+  let qi = 1;
+  btns.innerHTML = QUERIES.map((Q, i) => `<button data-q="${i}" aria-pressed="${i === qi}">${esc(Q.q)}</button>`).join('');
+  btns.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; qi = +b.dataset.q; render(); };
+  const y = i => Y0 + i * RH;
+  const rowSvg = (col, i, id, score, ans, tip) => { const L = col === CX[0], bx = L ? col + 52 : col + 16;
+    return `<g data-tip="${esc(tip)}"><text class="ts" x="${col + (col === CX[1] ? 8 : 6)}" y="${y(i) + 17}">${i + 1}</text>` +
+    `<g class="c-c2"><rect x="${bx}" y="${y(i)}" width="156" height="26" rx="5" stroke-width="${ans ? 2.4 : .8}"${ans ? ' style="stroke:var(--good)"' : ''}/><text class="tm" x="${bx + 78}" y="${y(i) + 17}" text-anchor="middle">${esc(DOCS[id][0])}</text></g>` +
+    (score != null ? `<text class="mono-t" x="${L ? col + 18 : col + 178}" y="${y(i) + 17}">${score}</text>` : '') + '</g>'; };
+  const conn = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} C${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".8"/>`;
+  function render() {
+    const k = +kS.value, Q = QUERIES[qi]; $('#kOut').textContent = k;
+    [...btns.children].forEach((b, i) => { b.setAttribute('aria-pressed', i === qi); b.classList.toggle('on', i === qi); });
+    const V = vecList(Q), Bm = bmList(Q), F = fuse([V, Bm], k), top = F[0].s;
+    let s = `<text class="th" x="${CX[0]}" y="22">Vector search · cosine</text><text class="th" x="${CX[1]}" y="22">Hybrid · RRF (k = ${k})</text><text class="th" x="${CX[2]}" y="22">BM25 keyword search</text>`;
+    F.slice(0, TOPN).forEach((e, i) => {
+      if (e.parts[0]) s += conn(CX[0] + 212, y(e.parts[0] - 1) + 13, CX[1] + 2, y(i) + 13);
+      if (e.parts[1]) s += conn(CX[2] + 2, y(e.parts[1] - 1) + 13, CX[1] + 174, y(i) + 13); });
+    V.forEach(([id, sc], i) => s += rowSvg(CX[0], i, id, f2(sc), id === Q.answer, `${DOCS[id][0]}: cosine ${f2(sc)} (illustrative), rank ${i + 1}.`));
+    Bm.forEach(([id, sc], i) => s += rowSvg(CX[2], i, id, f2(sc), id === Q.answer, `${DOCS[id][0]}: BM25 ${f2(sc)}, rank ${i + 1}. Computed from the chunk text.`));
+    if (!Bm.length) s += `<text class="ts" x="${CX[2]}" y="${y(0) + 17}">no chunk shares a word</text>`;
+    F.slice(0, TOPN).forEach((e, i) => { const w = 110 * e.s / top;
+      s += rowSvg(CX[1], i, e.id, null, e.id === Q.answer, `${DOCS[e.id][0]}: RRF ${f4(e.s)}.`);
+      s += `<rect x="${CX[1] + 16}" y="${y(i) + 30}" width="${w.toFixed(1)}" height="5" rx="2" fill="var(--c4-stroke)" data-tip="RRF score ${f4(e.s)}, shown against the top score."/><text class="mono-t" x="${CX[1] + 22 + w}" y="${y(i) + 36}">${f4(e.s)}</text>`; });
+    s += `<text class="ts" x="${CX[0]}" y="${y(TOPN) + 16}">top ${TOPN} of each list are merged; green outline = holds the answer</text>`;
+    svg.innerHTML = s;
+    math.innerHTML = F.map((e, i) => { const part = r => r ? `1/(${k}+${r})` : '—';
+      return `<div${e.id === Q.answer ? ' class="ans"' : ''}><span>${i + 1}. ${esc(DOCS[e.id][0])}</span><span>${part(e.parts[0])} + ${part(e.parts[1])} = ${f4(e.s)}</span></div>`; }).join('');
+    const vr = V.findIndex(x => x[0] === Q.answer), br = Bm.findIndex(x => x[0] === Q.answer), fr = F.findIndex(x => x.id === Q.answer);
+    const at = r => r < 0 ? 'not listed' : '#' + (r + 1);
+    $('#exCap').innerHTML = `<b>Answer chunk: vector ${at(vr)}, BM25 ${at(br)}, merged ${at(fr)}.</b> ` + (qi === 2 ? 'BM25 only matched the common word "notes", yet those two chunks still gain from appearing in both lists. The answer stays in the top 3, and a reranker (lesson 7) can fix the order. Drag k to 0. The lone first place now counts as much as two second places, and the answer climbs.' : 'Move k from 60 to 0. The bars spread apart because rank 1 starts to dominate. The order barely moves, because with short lists k reorders chunks only below about 3. At k = 60, agreement between the lists decides.');
+  }
+  kS.oninput = render; render();
+})();
+
+/* ================= 6. EDIT: quiz (keep options similar in length; vary the correct position) ================= */
+const QUIZ = [
+  { q: 'A user searches "INV-20931 refund". One chunk contains that exact invoice ID. Which search most reliably ranks it high?', a: ['Neither; IDs cannot be indexed at all', 'Vector search, because it matches meaning', 'BM25, because the rare ID gets a high IDF'], c: 2,
+    why: ['An inverted index stores any token, including IDs and codes.', 'Embeddings capture meaning well but can treat an exact code as a few characters, as with ERR-4012.', 'Right. The ID appears in very few chunks, so its IDF is high and the match dominates the BM25 score.'] },
+  { q: 'Why does RRF combine ranks instead of adding the raw scores?', a: ['Cosine and BM25 scores sit on different scales', 'Ranks take less space to store in the database', 'Raw scores are always wrong for the top results'], c: 0,
+    why: ['Right. Cosine is at most 1 while BM25 has no fixed top, so raw sums would let one list drown out the other.', 'Storage has nothing to do with it. RRF runs on two short lists at query time.', 'The raw scores are fine within their own list. They just cannot be compared across lists.'] },
+  { q: 'With k = 60, chunk A is 1st in the vector list only. Chunk B is 3rd in both lists. Which ranks higher after RRF?', a: ['B, because 2/63 is more than 1/61', 'A, because a first place always wins', 'They tie, since RRF counts first places'], c: 0,
+    why: ['Right. A gets 1/61 = 0.0164. B gets 1/63 + 1/63 = 0.0317. Agreement between lists wins.', 'RRF sums over lists. With k = 60, one first place is worth less than two third places.', 'RRF counts every rank in every list, not just first places.'] },
+  { q: 'On an HNSW index with iterative scans off and ef_search 40, "WHERE lang = \'de\' … LIMIT 10" returns about 4 rows. 10% of chunks are German. Why?', a: ['German chunks cannot be embedded by the model', 'The filter runs after the scan\'s 40 candidates', 'LIMIT 10 is above the maximum pgvector allows'], c: 1,
+    why: ['Multilingual embedding models handle German. The row count is the clue.', 'Right. The index returns about 40 candidates, then the filter keeps the 10% that match. Iterative scans (on by default in pgvector 1.0) fix this.', 'pgvector has no such limit. LIMIT 10 is ordinary.'] },
+  { q: 'In BM25, what does the b parameter control?', a: ['How fast repeated words stop adding score', 'How much chunk length scales the score', 'How rare a word must be before it counts'], c: 1,
+    why: ['That is k1, the saturation setting.', 'Right. b = 0.75 by default in Elasticsearch, and b = 0 would ignore length entirely.', 'Rarity is handled by IDF, which has no threshold.'] },
+];
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. EDIT: sources (only pages you opened) and simplifications ================= */
+const SOURCES = [
+  ['Cormack, Clarke and Büttcher, "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods" (SIGIR 2009): the RRF formula and k = 60', 'https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf'],
+  ['Wikipedia, "Okapi BM25" (opened 13 Dec 2026): formula, IDF, k1 range, history', 'https://en.wikipedia.org/wiki/Okapi_BM25'],
+  ['Qdrant docs, "Hybrid queries" (opened 13 Dec 2026): RRF with zero-based ranks and default k = 2, DBSF', 'https://qdrant.tech/documentation/concepts/hybrid-queries/'],
+  ['Elastic docs, "Similarity settings" (opened 13 Dec 2026): BM25 default, k1 = 1.2, b = 0.75', 'https://www.elastic.co/docs/reference/elasticsearch/index-settings/similarity'],
+  ['Anthropic, "Introducing Contextual Retrieval" (19 Sep 2024): BM25 for exact terms; 35% and 49% failure reductions', 'https://www.anthropic.com/news/contextual-retrieval'],
+  ['pgvector README, v1.0.0 (GitHub; opened 13 Dec 2026): hybrid search, filtering, iterative index scans', 'https://github.com/pgvector/pgvector'],
+  ['Ma et al., "Query Rewriting for Retrieval-Augmented Large Language Models" (arXiv 2305.14283, v3 23 Oct 2023)', 'https://arxiv.org/abs/2305.14283'],
+  ['Gao, Ma, Lin and Callan, "Precise Zero-Shot Dense Retrieval without Relevance Labels" (HyDE; arXiv 2212.10496, 20 Dec 2022)', 'https://arxiv.org/abs/2212.10496'],
+  ['Elastic blog, "Practical BM25 Part 2: The BM25 Algorithm and its Variables" (19 Apr 2018): what k1 and b do', 'https://www.elastic.co/blog/practical-bm25-part-2-the-bm25-algorithm-and-its-variables'],
+  ['pgvector README, v0.8.7 (GitHub; released 1 Oct 2026; opened 13 Dec 2026): the 10%-filter example from before iterative scans became the default', 'https://github.com/pgvector/pgvector/tree/v0.8.7'],
+];
+const SIMPLIFICATIONS = [
+  'The vector scores are made up to show typical behaviour. No embedding model runs in this page. The BM25 scores are real, computed from the example chunk text.',
+  'The help-center chunks are example text written for this course, and there are only eight. On a tiny corpus, IDF values swing much more than on thousands of chunks.',
+  'The demo splits text by lowercasing and cutting at anything that is not a letter or digit, with no stemming and no stop-word list. Real search engines let you configure this text analysis.',
+  'Each list is cut to its top 5 before merging. A chunk missing from a list gets nothing from that list.',
+  'The 35% and 49% figures are Anthropic\'s own measurements on their test sets; your data will differ.',
+];
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+</script>
+</body>
+</html>

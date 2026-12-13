@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a22" media="(prefers-color-scheme: dark)">
+<title>Security traps: what to catch in a review (MCP + Next.js course)</title>
+<!--
+  VISUAL TEACHER lesson template.
+  This file is a complete, working example lesson. To make a new lesson, copy it and replace:
+    1. LESSON meta (title, date, minutes, prerequisites, outcome)  -> search "EDIT:"
+    2. The hook figure, plain-words text and misconception figures (HTML/SVG)
+    3. The walkthrough SCRIPT (chapter/step calls) in <script> section 2
+    4. The explorer (section 5 of the script) or delete it if the topic has nothing to try
+    5. QUIZ, SOURCES and SIMPLIFICATIONS arrays
+  Keep the engine (helpers, player, tooltips, quiz) as is.
+  Walkthrough engine adapted from andrewalumkal/VisualLearning.Skill (MIT).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --sunk:#efede6; --text:#1d1c19; --text2:#55524a; --muted:#8a867b;
+  --border:#e3e0d6; --border-strong:#cfcabd;
+  --accent:#0f6e6a; --accent-soft:#d9efed; --on-accent:#fff;
+  --hl:#e08a1e; --good:#2f7d32; --good-soft:#e3f1e3; --bad:#b3401f; --bad-soft:#f8e4dc;
+  --c1-fill:#d9efed; --c1-stroke:#0f6e6a; --c1-text:#0b4f4c;
+  --c2-fill:#fbecd5; --c2-stroke:#b86e12; --c2-text:#7a470a;
+  --c3-fill:#e9e7f0; --c3-stroke:#5a5675; --c3-text:#3b3852;
+  --gray-fill:#f0eee8; --gray-stroke:#8a867b;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px -6px rgba(0,0,0,.12);
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#151513; --surface:#1e1e1b; --sunk:#262622; --text:#ecebe6; --text2:#b4b1a7; --muted:#858277;
+  --border:#2f2f2a; --border-strong:#44433c;
+  --accent:#5cc2bc; --accent-soft:#173b39; --on-accent:#0c1f1e;
+  --hl:#f0a640; --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --gray-fill:#262622; --gray-stroke:#858277; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.6 var(--serif)}
+main{position:relative;max-width:760px;margin:0 auto;padding:32px 18px 80px}
+a{color:var(--accent);text-underline-offset:3px}
+h1,h2,h3,.ui,button,select,input,figcaption,.meta,.tag,.cap,#tip{font-family:var(--sans)}
+h1{font-size:34px;line-height:1.15;margin:6px 0 10px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:24px;line-height:1.25;margin:56px 0 6px;font-weight:600}
+h3{font-size:18px;margin:24px 0 6px;font-weight:600}
+.kicker{font:500 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.tag{display:inline-block;font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--text2)}
+.tag.fresh{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.outcome{font-size:17px;color:var(--text2);margin:10px 0 0}
+.sec-num{font:500 13px var(--sans);color:var(--muted);display:block;margin-top:56px}
+.sec-num+h2{margin-top:2px}
+p{margin:10px 0}
+code,.mono{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:5px}
+figure{margin:18px 0 8px}
+figcaption{font-size:14px;color:var(--text2);margin-top:8px;line-height:1.5}
+figcaption b{color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 20px;box-shadow:var(--shadow)}
+.answer{font:500 19px/1.45 var(--sans);margin:14px 0 0}
+svg.fig{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+svg text{font-family:var(--sans)}
+.tm{font-size:13px;fill:var(--text)} .th{font-size:14px;font-weight:600;fill:var(--text)} .ts{font-size:12px;fill:var(--text2)}
+.mono-t{font-family:var(--mono);font-size:12px;fill:var(--text2)}
+.frame{fill:none;stroke:var(--border-strong)} .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+.hlr{fill:none;stroke:var(--hl);stroke-width:2.4}
+.c-c1>rect{fill:var(--c1-fill);stroke:var(--c1-stroke)} .c-c1>.tm{fill:var(--c1-text)}
+.c-c2>rect{fill:var(--c2-fill);stroke:var(--c2-stroke)} .c-c2>.tm{fill:var(--c2-text)}
+.c-c3>rect{fill:var(--c3-fill);stroke:var(--c3-stroke)} .c-c3>.tm{fill:var(--c3-text)}
+.c-gray>rect{fill:var(--gray-fill);stroke:var(--gray-stroke)}
+.c-bar>rect{fill:var(--accent);stroke:none}
+/* layered explanation */
+.layers{display:grid;gap:10px;margin-top:14px}
+.layer{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.layer .lbl{font:600 12.5px var(--sans);letter-spacing:.03em;text-transform:uppercase;color:var(--accent);padding-top:4px}
+.layer.analogy .lbl{color:var(--c2-stroke)}
+.layer p{margin:0}
+.breaks{font-size:15.5px;color:var(--text2);margin-top:6px!important}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+/* walkthrough player */
+.player svg.fig{border-bottom:none;border-radius:14px 14px 0 0}
+.cap{background:var(--surface);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:12px 18px 14px;min-height:104px}
+.capch{display:inline-block;font-size:12px;font-weight:500;color:var(--text2);background:var(--sunk);border-radius:999px;padding:2px 10px}
+.captext{font:400 16.5px/1.5 var(--sans);margin:8px 0 2px}
+.caphint{font-size:13px;color:var(--muted);min-height:18px}
+.prow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,select{font-size:14px;font-weight:500;line-height:20px;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:6px 14px;cursor:pointer}
+button:hover,select:hover{background:var(--sunk)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;min-width:100px}
+button.primary:hover{opacity:.88}
+.time{font:400 13px var(--sans);color:var(--text2);margin-left:auto;font-variant-numeric:tabular-nums}
+.scrub{position:relative;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:none}
+.scrub .track,.scrub .fill{position:absolute;top:11px;height:6px;border-radius:999px;left:0}
+.scrub .track{right:0;background:var(--border)} .scrub .fill{background:var(--accent)}
+.scrub .tick{position:absolute;top:8px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--muted)}
+.scrub .knob{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;background:var(--sunk);border-radius:12px}
+.chips button{border-color:transparent;background:transparent;color:var(--text2);padding:5px 12px}
+.chips button.on{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* explorer */
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:12px 0 4px;font:400 14px var(--sans)}
+.controls label{display:flex;align-items:center;gap:10px}
+.controls input[type=range]{width:220px;accent-color:var(--accent)}
+.readout{font:500 14px var(--mono);min-width:48px}
+.predict{font:400 15px/1.5 var(--sans);background:var(--c2-fill);color:var(--c2-text);border-radius:10px;padding:10px 14px;margin:12px 0}
+.picks{font:400 13.5px var(--mono);color:var(--text2);min-height:22px;margin-top:8px;word-break:break-word}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.compare .side{border-radius:14px;padding:14px 16px;border:1.5px solid}
+.compare .wrong{background:var(--bad-soft);border-color:var(--bad)}
+.compare .right{background:var(--good-soft);border-color:var(--good)}
+.compare h3{margin:0 0 6px;font-size:15px}
+.compare .wrong h3{color:var(--bad)} .compare .right h3{color:var(--good)}
+.compare p{font-size:16px;margin:6px 0 0}
+.compare svg{width:100%;height:auto;display:block;margin-top:8px}
+@media (max-width:620px){.compare{grid-template-columns:1fr}}
+/* now / outlook */
+.now{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 18px;margin-top:14px}
+.now ul{margin:6px 0;padding-left:20px} .now li{margin:6px 0}
+.asof{font:500 12.5px var(--sans);color:var(--accent)}
+.outlook{border:1.5px dashed var(--border-strong);border-radius:12px;padding:10px 16px;margin-top:12px;font-size:16px}
+.outlook .asof{color:var(--c2-stroke)}
+/* quiz */
+.q{margin-top:16px}
+.q .qt{font:500 16.5px/1.45 var(--sans);margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;font-weight:400;border-radius:10px}
+.opt.correct{background:var(--good-soft);border-color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.fb{font:400 15px/1.5 var(--sans);margin-top:6px;color:var(--text2);min-height:0}
+.score{font:500 14px var(--sans);color:var(--text2);margin-top:14px}
+textarea{width:100%;min-height:84px;font:400 15px/1.5 var(--sans);color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px}
+.task{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:16.5px}
+/* remember */
+ol.takeaways{padding-left:22px} ol.takeaways li{margin:8px 0}
+dl.gloss{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:16px}
+dl.gloss dt{font:600 14.5px var(--sans)} dl.gloss dd{margin:0;color:var(--text2)}
+.sources{font:400 14px/1.55 var(--sans);color:var(--text2);margin-top:40px;border-top:1px solid var(--border);padding-top:14px}
+.sources ol{padding-left:20px} .sources li{margin:4px 0}
+.ask{font:400 15px var(--sans);background:var(--sunk);border-radius:12px;padding:12px 16px;margin-top:22px}
+.navrow{display:flex;justify-content:space-between;font:500 14px var(--sans);margin-top:26px}
+.theme-btn{position:absolute;top:28px;right:18px;font-size:13px;padding:4px 10px}
+#tip{position:absolute;display:none;max-width:290px;padding:8px 12px;font-size:13px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:var(--shadow);pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* lesson sidebar (course lessons + sections in this lesson) */
+#side{position:fixed;top:0;left:0;bottom:0;width:264px;overflow:auto;background:var(--surface);border-right:1px solid var(--border);padding:22px 16px 30px;font:14px/1.45 var(--sans);z-index:20;transform:translateX(-101%);transition:transform .2s ease}
+body.side-open #side{transform:none;box-shadow:var(--shadow)}
+body.side-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:19}
+.side-btn{font-size:13px;padding:4px 10px;margin-bottom:12px}
+.side-course{display:block;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;line-height:1.3}
+.side-course small{display:block;font-weight:400;font-size:12.5px;color:var(--accent);margin-top:3px}
+.side-h{font:500 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px 8px}
+#side ol{list-style:none;padding:0;margin:0}
+#side li a,#side li>span{display:flex;gap:9px;align-items:flex-start;padding:5px 8px;border-radius:8px;color:var(--text2);text-decoration:none}
+#side li a:hover{background:var(--sunk);color:var(--text)}
+#side li.cur>span{background:var(--accent-soft);color:var(--accent);font-weight:500}
+#side .soon{opacity:.55}
+#side .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;border:1.5px solid var(--gray-stroke)}
+#side .dot.in-progress{background:#2c5fa8;border-color:#2c5fa8}
+#side .dot.mastered{background:var(--good);border-color:var(--good)}
+#side .side-secs a.on{color:var(--accent);background:var(--accent-soft)}
+@media (min-width:1100px){body{padding-left:264px} #side{transform:none} .side-btn{display:none} body.side-open::after{display:none}}
+@media print{#side,.side-btn{display:none} body{padding-left:0}}
+/* lesson-specific */
+:root{--c4-fill:#f6e1ea;--c4-stroke:#a83a68;--c4-text:#6e1f42}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--c4-fill:#3a1f2b;--c4-stroke:#e48ab0;--c4-text:#f6cfe0}}
+:root[data-theme=dark]{--c4-fill:#3a1f2b;--c4-stroke:#e48ab0;--c4-text:#f6cfe0}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.c-bad>rect{fill:var(--bad-soft);stroke:var(--bad)} .c-bad>.tm{fill:var(--bad)}
+.c-good>rect{fill:var(--good-soft);stroke:var(--good)} .c-good>.tm{fill:var(--good)}
+.bad-t{font-size:12.5px;font-weight:600;fill:var(--bad)} .good-t{font-size:12.5px;font-weight:600;fill:var(--good)}
+.arr-bad{stroke:var(--bad);stroke-width:1.6;fill:none;stroke-dasharray:5 3}
+.pin>circle{fill:var(--bad)} .pin>text{font:600 11.5px var(--sans);fill:var(--surface)}
+.pin.ok>circle{fill:var(--good)}
+pre.code{font:400 13px/1.5 var(--mono);background:var(--sunk);border:1px solid var(--border);border-radius:12px;padding:12px 14px;overflow-x:auto;margin:10px 0;white-space:pre}
+pre.code code{background:none;padding:0;font-size:inherit}
+.snips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.snips button.on{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.traps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:8px}
+.traps button{text-align:left;font-weight:400}
+.traps button.correct{background:var(--good-soft);border-color:var(--good)}
+.traps button.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.verdict{font:400 15px/1.5 var(--sans);margin-top:8px;min-height:24px}
+.ctx{font:400 14px/1.5 var(--sans);color:var(--text2);margin:8px 0 0}
+svg text{white-space:pre}
+
+
+/* ==== COURSE THEME v2 (fog page, slate ink, dark stage) ==== */
+/* One look for every lesson. Page chrome stays nearly colorless so color in a figure always means
+   something. The walkthrough player is the one bold element: a dark stage in both themes. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --sunk:#e8ecef; --text:#1b2733; --text2:#526070; --muted:#66717e; --bad:#a3391b; --good:#256628;
+  --border:#d6dce1; --border-strong:#b9c2ca;
+  --accent:#1b2733; --accent-soft:#e3e8ec; --on-accent:#ffffff; --hl:#e0901f;
+  --stage:#131c26; --gray-fill:#eef1f3; --gray-stroke:#8b96a2;
+  --c4-fill:#f6e1ea; --c4-stroke:#a83a68; --c4-text:#6e1f42;
+  --serif:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible Next",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --shadow:0 2px 4px rgba(19,28,38,.06),0 10px 28px -10px rgba(19,28,38,.28);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}}
+:root[data-theme=dark]{
+  --bg:#121a22; --surface:#18222c; --sunk:#202c37; --text:#e6ebef; --text2:#a9b4be; --muted:#7d8994;
+  --border:#2a3642; --border-strong:#3b4855;
+  --accent:#e6ebef; --accent-soft:#24313d; --on-accent:#121a22; --hl:#f0a640; --stage:#0b1118; --gray-fill:#202c37; --gray-stroke:#7d8994; --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;}
+
+/* type */
+body{font:400 20px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1{font-size:32px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+h2{font-size:22px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+@media (max-width:620px){h1{font-size:28px} h2{font-size:21px} body{font-size:18px}}
+a{color:var(--text);text-decoration-color:var(--border-strong);text-decoration-thickness:1.5px}
+a:hover{text-decoration-color:var(--text)}
+code,.mono{font-size:.84em;background:var(--sunk);border-radius:4px}
+
+/* layout: a left-aligned reading column; only the stage breaks out wide */
+/* one 720px column (about 79 characters a line): every block shares the same left and right edge */
+main{max-width:764px;margin:0 auto;padding:40px 22px 90px}
+main>*{max-width:none}
+.theme-btn{top:34px;right:22px}
+.kicker{font:400 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.meta{gap:6px 20px;font-size:14px}
+.tag{background:none;padding:0;border-radius:0;font-size:14px;color:var(--text2)}
+.tag.fresh{background:none;color:var(--text);font-weight:700}
+.outcome{font-size:18px;border-left:3px solid var(--text);padding-left:14px;margin-top:18px}
+.answer{font:400 21px/1.45 var(--sans);letter-spacing:-.005em}
+
+/* section numbers hang in the left margin (the lesson arc is a real sequence) */
+.sec-num{position:relative;font:400 15px var(--sans);color:var(--text2);margin-top:72px}
+.sec-num b{font:700 15px var(--sans);color:var(--text);font-variant-numeric:tabular-nums}
+
+/* figures: thin square frames, not cards */
+svg.fig{border-radius:3px;border-color:var(--border)}
+svg marker path{stroke:var(--muted)}
+figcaption{font-size:15px}
+.card{border-radius:6px;box-shadow:none}
+
+/* plain-words layers: a definition list with hairlines, not three boxes */
+.layers{gap:0;border-top:1px solid var(--border)}
+.layer{background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0;grid-template-columns:132px 1fr}
+.layer .lbl{font:700 15px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.layer.analogy .lbl{color:var(--text)}
+.term{border-bottom-color:var(--text2)}
+
+/* callouts: a left rule, no tinted boxes (tints are reserved for figure roles) */
+.predict,.task,.ask,.now{background:none;color:var(--text);border:0;border-left:3px solid var(--text);border-radius:0;padding:4px 0 4px 16px}
+.predict{border-left-color:var(--hl)}
+.now .asof,.asof{color:var(--text2);font-weight:700}
+.outlook{border-radius:4px}
+
+/* controls */
+button,select{border-radius:8px;font-family:var(--sans)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,textarea:focus-visible{outline:2.5px solid var(--hl);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--on-accent)}
+.opt{border-radius:8px}
+textarea{border-radius:8px}
+.controls input[type=range]{accent-color:var(--text)}
+
+/* THE STAGE: the walkthrough player, dark in both themes */
+.player{
+  --surface:#1a2531; --sunk:#223040; --text:#e8edf1; --text2:#aeb9c3; --muted:#7f8c98;
+  --border:#2c3a48; --border-strong:#40505f;
+  --accent:#e8edf1; --accent-soft:#263443; --on-accent:#131c26; --hl:#f2a640;
+  --good:#7cc77f; --good-soft:#1d3320; --bad:#f08a6a; --bad-soft:#3a2119;
+  --c1-fill:#173b39; --c1-stroke:#5cc2bc; --c1-text:#bfe9e6;
+  --c2-fill:#3b2a12; --c2-stroke:#e8a24a; --c2-text:#f6d7aa;
+  --c3-fill:#2a2836; --c3-stroke:#a5a0c4; --c3-text:#dcd9ee;
+  --c4-fill:#3a1f2b; --c4-stroke:#e48ab0; --c4-text:#f6cfe0;
+  --gray-fill:#223040; --gray-stroke:#7f8c98;
+  color:var(--text);background:var(--stage);border-radius:10px;padding:18px 18px 16px;margin:22px 0 8px;color-scheme:dark}
+.player svg.fig{background:var(--surface);border-color:var(--border);border-radius:4px 4px 0 0;max-height:calc(100vh - 330px);min-height:260px}
+.player .cap{min-height:0;background:var(--surface);border-color:var(--border);border-radius:0 0 4px 4px}
+.player .captext{font-size:17.5px}
+.player .chips{background:var(--sunk)}
+.player .chips button.on{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.player .scrub .fill{background:var(--hl)} .player .scrub .knob{border-color:var(--hl)}
+.player button,.player select{background:var(--sunk);border-color:var(--border-strong);color:var(--text)}
+.player button:hover,.player select:hover{background:var(--accent-soft)}
+.player button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.player pre,.player .wire{background:var(--sunk);color:var(--text)}
+@media (max-width:620px){.player{margin-left:-22px;margin-right:-22px;border-radius:0;padding:14px 12px}}
+
+/* code blocks: ink rule on the left */
+pre.code,pre.codecmp,pre.wire{border:1px solid var(--border);border-radius:6px}
+
+/* sidebar: sentence-case headings, ink for the current lesson */
+.side-h{font:700 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text2)}
+.side-course small{color:var(--text2)}
+#side li.cur>span{background:var(--sunk);color:var(--text);font-weight:700}
+#side .side-secs a.on{color:var(--text);background:var(--sunk)}
+#tip{border-radius:6px}
+.wirelbl{text-transform:none;letter-spacing:0;font-weight:700;color:var(--text2)}
+.layer>*,.compare>*{min-width:0}
+:not(pre)>code{overflow-wrap:anywhere}
+/* audit fixes (web-design-guidelines) */
+.skip{position:absolute;left:-9999px;top:10px;z-index:60;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:6px;font:700 15px var(--sans);text-decoration:none}
+.skip:focus{left:12px}
+.sec-num,h2,h3,#sources,[id]{scroll-margin-top:24px}
+h2,h3{text-wrap:balance} p,li,figcaption{text-wrap:pretty}
+#side{overscroll-behavior:contain}
+button,select,.opt,.chips button{touch-action:manipulation}
+html{-webkit-tap-highlight-color:rgba(27,39,51,.12)}
+.outlook .asof,.now .asof{color:var(--text2)}
+.cm,pre .cm,pre.code .cm{color:var(--text2)}
+.st,pre.code .st{color:var(--text)}
+/* polish (impeccable): authored icons instead of text glyphs */
+.ico,.player .play::before,.player .replay::before,.player .next::after,.compare h3::before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ico-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+.ico-theme{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 1 0 16z' fill='black'/%3E%3C/svg%3E")}
+.player .play::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10-6.5z' fill='black'/%3E%3C/svg%3E");margin-right:7px}
+.player .play.is-playing::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 5v14M15.5 5v14' stroke-width='3'/%3E%3C/svg%3E")}
+.player .replay::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v4.5H9'/%3E%3C/svg%3E");margin-right:7px}
+.player .next::after{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");margin-left:5px}
+.compare .wrong h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");margin-right:7px}
+.compare .right h3::before{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");margin-right:7px}
+.side-btn,.theme-btn{display:inline-flex;align-items:center;gap:7px}
+@media (min-width:1100px){.side-btn{display:none} .theme-btn{position:fixed;top:auto;right:auto;left:16px;bottom:16px;z-index:21} #side{padding-bottom:70px}}
+/* polish: no eyebrows. Section numbers hang in the margin; the arc label stays for screen readers and the sidebar */
+.sec-num{display:block;height:0;margin-top:72px;font-size:0;line-height:0;color:transparent}
+.sec-num+h2{margin-top:0}
+.sec-num b{position:absolute;left:-44px;top:3px;font:700 22px/1.3 var(--sans);color:var(--muted)}
+@media (max-width:1179px){.sec-num b{display:none}}
+.meta .lesson-n{color:var(--text);font-weight:700}
+/* polish: browser surfaces from the palette */
+::selection{background:rgba(224,144,31,.28);color:inherit}
+html{scrollbar-color:var(--border-strong) transparent;caret-color:var(--text);accent-color:var(--text)}
+.c-c4>rect{fill:var(--c4-fill);stroke:var(--c4-stroke)} .c-c4>.tm{fill:var(--c4-text)}
+.side-link{display:block;font-size:13.5px;color:var(--text2);text-decoration:none;margin-top:8px}.side-link:hover{color:var(--text);text-decoration:underline}
+/* ==== END COURSE THEME v2 ==== */
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the lesson</a>
+<nav id="side" aria-label="Course lessons and sections"></nav>
+<main id="app">
+<button class="side-btn" id="sideBtn" aria-controls="side" aria-expanded="false"><span class="ico ico-menu" aria-hidden="true"></span> Lessons</button>
+<button class="theme-btn" id="themeBtn" aria-label="Switch light or dark theme"><span class="ico ico-theme" aria-hidden="true"></span> Theme</button>
+
+<h1>Security traps: what to catch in a review</h1>
+<div class="meta">
+  <span class="tag lesson-n">Lesson 8 of 9</span>
+  <span class="tag fresh">Accurate as of December 2026</span>
+  <span class="tag">~16 min</span>
+  <span class="tag">Needs: lesson 7</span>
+  <span class="tag">MCP spec 2026-07-28</span>
+</div>
+<p class="outcome"><b>You will be able to:</b> spot the common MCP auth and security mistakes in a code review of a Next.js MCP server, name each trap, and say the fix.</p>
+
+<!-- 1. HOOK -->
+<span class="sec-num"><b>1</b> The question</span>
+<h2>My server checks tokens. What can still go wrong?</h2>
+<figure>
+  <svg class="fig" viewBox="0 0 680 250" role="img" aria-label="An MCP setup with six numbered places where attacks get in: forwarded tokens, proxy consent, state handles, broad scopes, missing Origin checks and unsafe discovery URLs.">
+    <defs><marker id="ah0" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>
+    <g class="c-c4" data-tip="The authorization server for the Issues server. It issues access tokens whose audience is the Issues server."><rect x="250" y="12" width="150" height="34" rx="8" stroke-width=".8"/><text class="tm" x="325" y="33" text-anchor="middle">auth.example.com</text></g>
+    <g class="c-c1" data-tip="The MCP client inside the host (Claude, Cursor…). It discovers where to log in and sends the token."><rect x="12" y="84" width="120" height="40" rx="8" stroke-width=".8"/><text class="tm" x="72" y="108" text-anchor="middle">MCP client</text></g>
+    <g class="c-c2" data-tip="Your Next.js MCP server at https://issues.example.com/mcp. It verifies tokens (lesson 7)."><rect x="250" y="84" width="150" height="40" rx="8" stroke-width=".8"/><text class="tm" x="325" y="108" text-anchor="middle">Issues server</text></g>
+    <g class="c-gray" data-tip="Another API your tools call, for example your own tracker backend. It is a separate resource server."><rect x="530" y="84" width="138" height="40" rx="8" stroke-width=".8"/><text class="tm" x="599" y="108" text-anchor="middle">Tracker API</text></g>
+    <g class="c-gray" data-tip="Any web page open in the user's browser, including a malicious one."><rect x="12" y="180" width="120" height="40" rx="8" stroke-width=".8"/><text class="tm" x="72" y="204" text-anchor="middle">Browser page</text></g>
+    <g class="c-gray" data-tip="Where your server keeps state between tool calls, found by a handle such as a draft ID."><rect x="250" y="180" width="150" height="40" rx="8" stroke-width=".8"/><text class="tm" x="325" y="204" text-anchor="middle">State store</text></g>
+    <path class="arr" d="M250 29 C190 29, 140 45, 125 82" marker-end="url(#ah0)"/><text class="ts" x="196" y="19" text-anchor="middle">issues token</text>
+    <path class="arr" d="M134 104 L248 104" marker-end="url(#ah0)"/><text class="ts" x="191" y="96" text-anchor="middle">Bearer token</text>
+    <path class="arr" d="M402 104 L528 104" marker-end="url(#ah0)"/><text class="ts" x="465" y="96" text-anchor="middle">calls</text>
+    <path class="arr" d="M134 200 C200 200, 230 150, 262 126" marker-end="url(#ah0)"/>
+    <path class="arr" d="M325 126 L325 178" marker-end="url(#ah0)"/><text class="ts" x="333" y="156">handles</text>
+    <g class="pin" data-tip="Trap 1, token passthrough: forwarding the client's token to the Tracker API."><circle cx="465" cy="120" r="10"/><text x="465" y="124" text-anchor="middle">1</text></g><text class="ts" x="465" y="148" text-anchor="middle">token passthrough</text>
+    <g class="pin" data-tip="Trap 2, confused deputy: an OAuth proxy that skips per-client consent."><circle cx="560" cy="64" r="10"/><text x="560" y="68" text-anchor="middle">2</text></g><text class="ts" x="576" y="68">proxy consent</text>
+    <g class="pin" data-tip="Trap 3, state handle hijacking: treating a handle as proof of who is calling."><circle cx="420" cy="200" r="10"/><text x="420" y="204" text-anchor="middle">3</text></g><text class="ts" x="436" y="204">state handles</text>
+    <g class="pin" data-tip="Trap 4, broad scopes: tokens that can do everything make a leak much worse."><circle cx="191" cy="122" r="10"/><text x="191" y="126" text-anchor="middle">4</text></g><text class="ts" x="191" y="148" text-anchor="middle">broad scopes</text>
+    <g class="pin" data-tip="Trap 5, missing Origin check: browser requests from another site reach your server (DNS rebinding)."><circle cx="176" cy="199" r="10"/><text x="176" y="203" text-anchor="middle">5</text></g><text class="ts" x="180" y="232" text-anchor="middle">no Origin check</text>
+    <g class="pin" data-tip="Trap 6, client side: following discovery or authorization URLs without checking them (SSRF, javascript: URLs)."><circle cx="40" cy="62" r="10"/><text x="40" y="66" text-anchor="middle">6</text></g><text class="ts" x="58" y="58">unsafe URLs</text>
+  </svg>
+  <figcaption><b>Six places attackers get in, even with token checks.</b> Numbers 1–5 are in your server. Number 6 is in the client. You should still know it, because you may review or build a client.</figcaption>
+</figure>
+<p class="answer">Verifying tokens is the start, not the end. Most MCP security bugs come from trusting something without a check: a token meant for someone else, a handle anyone can copy, a browser request from another site, or a URL handed over by a stranger.</p>
+
+<!-- 2. PLAIN WORDS -->
+<span class="sec-num"><b>2</b> In plain words</span>
+<h2>Every trap is a missing check at a boundary</h2>
+<div class="layers">
+  <div class="layer"><div class="lbl">One sentence</div><p>A security trap is a place where your server (or a client) accepts something from the other side of a trust boundary (from a party it does not control) and acts on it without checking it.</p></div>
+  <div class="layer analogy"><div class="lbl">Analogy</div><div><p>Think of a hotel concierge who runs errands for guests. A careful concierge checks that the key card belongs to <i>this</i> hotel. To fetch something from the parking garage next door, they use the concierge's own garage pass, not the guest's room card. A parcel ticket alone is not enough: the name on the parcel must match the guest. And they only take orders from people at the desk, not from shouts through the window.</p><p class="breaks">Where the analogy breaks: a human concierge notices odd behaviour. Your server does not. Attacks are automated, and every check must be in code. Also, some traps are in the client, not the server.</p></div></div>
+  <div class="layer"><div class="lbl">The real thing</div><p>The MCP spec's <span class="term" data-tip="A page in the MCP specification (revision 2026-07-28) listing attacks on MCP implementations and their mitigations.">Security Best Practices</span> page names the traps. <span class="term" data-tip="An MCP server accepts a token not issued for it and forwards it unchanged to another API. Forbidden by the spec.">Token passthrough</span>: forwarding the client's token to another API. <span class="term" data-tip="An attack on MCP proxy servers that use one static client ID at a third-party authorization server: a consent cookie lets an attacker's client skip consent.">Confused deputy</span>: an OAuth proxy that skips consent. <span class="term" data-tip="Using another user's state handle (a draft ID, cart ID…) to read or change their state.">State handle hijacking</span>: trusting a handle as proof of identity. <span class="term" data-tip="DNS rebinding: an attacker's domain is re-pointed to a local or internal IP address, so a web page can send requests to a server on your machine.">DNS rebinding</span>: a web page reaching your local server. <span class="term" data-tip="Server-Side Request Forgery: tricking a program into requesting internal URLs, such as cloud metadata at 169.254.169.254.">SSRF</span>: a client fetching internal URLs during discovery. The last trap is over-broad scopes, fixed with least privilege (only the scopes needed now) and <span class="term" data-tip="Step-up authorization: the server answers 403 with error=&quot;insufficient_scope&quot; and the needed scope. The client then asks the user for a token with more scopes.">step-up</span>.</p></div>
+</div>
+
+<!-- 3. WATCH IT WORK -->
+<span class="sec-num"><b>3</b> Watch it work</span>
+<h2>Six traps, one at a time</h2>
+<p>Press <b>Play</b>. The animation stops after each step. <span class="mono">Space</span> plays or pauses, <span class="mono">→</span> goes to the next step, <span class="mono">←</span> replays the step. The panel at the bottom shows real headers or short code. Code marked ✗ is the bug. Code marked ✓ is the fix.</p>
+<div class="player" id="wt">
+  <svg class="fig" viewBox="0 0 680 400" role="img" aria-label="Animated walkthrough of token passthrough, confused deputy, state handle hijacking, scopes, DNS rebinding and client-side URL checks"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs><g class="dyn"></g></svg>
+  <div class="cap" aria-live="polite"><div class="capch"></div><p class="captext"></p><div class="caphint"></div></div>
+  <div class="scrub" data-tip="Drag to move through the animation. Marks show where chapters start."><div class="track"></div><div class="fill"></div><div class="ticks"></div><div class="knob"></div></div>
+  <div class="prow">
+    <button class="primary play">Play</button><button class="replay">Replay step</button><button class="next">Next step</button>
+    <select class="speed" aria-label="Speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+    <span class="time"></span>
+  </div>
+  <div class="chips"></div>
+</div>
+
+<!-- 4. TRY IT -->
+<span class="sec-num"><b>4</b> Try it yourself</span>
+<h2>Spot the bug</h2>
+<p class="predict"><b>Predict first:</b> before you pick a trap for each snippet, point at the spot in the diagram where you think the attacker gets in. Then pick, and see if the red marker lands where you guessed.</p>
+<div class="snips" id="snips" role="group" aria-label="Choose a snippet"></div>
+<p class="ctx" id="snipCtx"></p>
+<pre translate="no" class="code" id="snipCode"><code translate="no"></code></pre>
+<div class="traps" id="traps" role="group" aria-label="Which trap is this?"></div>
+<div class="verdict" id="verdict" aria-live="polite"></div>
+<figure>
+  <svg class="fig" id="exSvg" viewBox="0 0 680 250" role="img" aria-label="Diagram of the MCP setup. After you answer, a marker shows where the attacker gets in."></svg>
+  <div class="controls"><label><input type="checkbox" id="showFix"> Show the fixed code</label><button id="resetEx">Reset all</button></div>
+  <figcaption><b>Where does the attacker get in?</b> The marker appears after you answer. Tick "Show the fixed code" to see the fix and watch the marker turn green. The snippets are short examples written for this lesson, not from a library.</figcaption>
+</figure>
+
+<!-- 5. MISCONCEPTION -->
+<span class="sec-num"><b>5</b> Common mix-up</span>
+<h2>A valid token is valid only where it was meant to go</h2>
+<div class="compare">
+  <div class="side wrong"><h3>Wrong picture</h3><p>"The token came from my own authorization server and I verified it. So it is safe to forward it to my other API."</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="6" y="20" width="84" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="48" y="44" text-anchor="middle">MCP server</text><path d="M92 40 L204 40" stroke="var(--bad)" fill="none" marker-end="url(#ah0)"/><rect x="208" y="20" width="86" height="40" rx="8" fill="none" stroke="var(--bad)"/><text class="tm" x="251" y="44" text-anchor="middle">Tracker API</text><rect x="104" y="70" width="92" height="26" rx="5" fill="none" stroke="var(--bad)"/><text class="ts" x="150" y="87" text-anchor="middle" font-family="var(--mono)">aud: issues</text><text class="ts" x="150" y="112" text-anchor="middle">same token, forwarded</text></svg></div>
+  <div class="side right"><h3>Better picture</h3><p>A token is for one audience. To call another API, the MCP server uses a separate token issued for that API.</p>
+    <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="6" y="20" width="84" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="48" y="44" text-anchor="middle">MCP server</text><path d="M92 40 L204 40" stroke="var(--good)" fill="none" marker-end="url(#ah0)"/><rect x="208" y="20" width="86" height="40" rx="8" fill="none" stroke="var(--good)"/><text class="tm" x="251" y="44" text-anchor="middle">Tracker API</text><rect x="104" y="70" width="92" height="26" rx="5" fill="none" stroke="var(--good)"/><text class="ts" x="150" y="87" text-anchor="middle" font-family="var(--mono)">aud: tracker</text><text class="ts" x="150" y="112" text-anchor="middle">its own token for the tracker</text></svg></div>
+</div>
+<p>Why it matters: the spec says MCP servers <b>MUST NOT</b> accept tokens not issued for them, and <b>MUST NOT</b> pass through the token they received. If one token works at two services, stealing it once opens both, and the tracker's logs show the wrong caller. In review, search for any place where <code translate="no">authInfo.token</code> or the incoming <code translate="no">Authorization</code> header leaves your server.</p>
+
+<!-- 6. NOW -->
+<span class="sec-num"><b>6</b> Where this stands now</span>
+<h2>The 2026 spec renamed one trap and sharpened others</h2>
+<div class="now">
+  <div class="asof">Checked 13 December 2026 · spec revision 2026-07-28</div>
+  <ul>
+    <li><b>"Session hijacking" is now "state handle hijacking".</b> With sessions gone, the risk moved to handles your tools mint. Servers MUST NOT treat a handle as authentication and SHOULD bind it to the user. <a href="#src1">[1]</a></li>
+    <li><b>Token passthrough is forbidden in two places:</b> "MCP servers MUST NOT accept or transit any other tokens" in the authorization spec, and "MUST NOT pass through the token it received from the MCP client" when calling upstream APIs. <a href="#src3">[3]</a> <a href="#src2">[2]</a></li>
+    <li><b>SSRF is not only a client problem.</b> The Security Best Practices page has a section on SSRF against authorization servers: an authorization server (AS) that fetches Client ID Metadata Documents fetches a URL chosen by an unknown client. So the same IP blocking applies. <a href="#src1">[1]</a></li>
+    <li><b>Untrusted text reaches the model.</b> The spec says tool annotations from untrusted servers are untrusted, and servers MUST sanitize tool outputs. Claude's help center warns that a malicious server may include hidden instructions. <a href="#src5">[5]</a> <a href="#src9">[9]</a></li>
+    <li><b>The Origin check is your job.</b> mcp-handler 2.x wraps the SDK's <code translate="no">createMcpHandler</code>, whose docs say it "performs no Origin/Host validation". The SDK exports helpers for it: <code translate="no">originValidationResponse</code>, <code translate="no">hostHeaderValidationResponse</code>, and the allowlists <code translate="no">localhostAllowedOrigins</code> and <code translate="no">localhostAllowedHostnames</code>. Also, <code translate="no">next dev</code> listens on 0.0.0.0 by default. <a href="#src8">[8]</a> <a href="#src13">[13]</a> <a href="#src7">[7]</a></li>
+  </ul>
+</div>
+<div class="outlook">
+  <div class="asof">Outlook, not fact</div>
+  <p>The MCP authorization spec says a future revision "is expected to upgrade" the rule that authorization servers send <code translate="no">iss</code> from SHOULD to MUST <a href="#src3">[3]</a>. The MCP roadmap (updated 16 November 2026) lists DPoP and agent identity work, including RFC 8693 token exchange, as priorities for the current roadmap period. The next release is targeted for 30 March 2027 <a href="#src10">[10]</a>. The roadmap itself says priorities may shift.</p>
+</div>
+
+<!-- 7. CHECK YOURSELF -->
+<span class="sec-num"><b>7</b> Check yourself</span>
+<h2>Review these without scrolling up</h2>
+<div id="quiz"></div>
+<div class="score" id="score"></div>
+<h3>Explain it back</h3>
+<p>In three sentences, explain to a teammate why forwarding the client's token to your tracker API is wrong, and what the server should send instead. Use the words audience and separate token. Then paste it to your teacher (Claude) for feedback.</p>
+<textarea aria-label="Your explanation" placeholder="The token the client sends is issued for…"></textarea>
+<div class="task"><b>Practice (8 min), in your own Next.js MCP server:</b> (1) Search the code for <code translate="no">authInfo.token</code> and for the incoming <code translate="no">Authorization</code> header. Each hit must stay inside your server: no <code translate="no">fetch</code>, no log line. (2) List every ID your tools return (drafts, jobs, carts). For each, check that the lookup also uses the user ID from the verified token. (3) Add the Origin and Host check from step 12 of the walkthrough to your route, and start dev with <code translate="no">next dev -H 127.0.0.1</code>.</div>
+
+<!-- 8. REMEMBER -->
+<span class="sec-num"><b>8</b> Remember</span>
+<h2>Five things to keep</h2>
+<ol class="takeaways">
+  <li>A token is for one audience. Never forward the client's token. Call other APIs with a separate token issued for them.</li>
+  <li>A handle is a name, not a key. Look up state by the user ID from the verified token plus the handle.</li>
+  <li>Validate <code translate="no">Origin</code> (and <code translate="no">Host</code>) on every request, and answer 403 if it is not allowed. That stops DNS rebinding. Binding local servers to 127.0.0.1 keeps other machines on your network out.</li>
+  <li>Ask for small scopes first. Answer 403 <code translate="no">insufficient_scope</code> when a tool needs more.</li>
+  <li>Clients must check URLs from servers: HTTPS only, no private IPs, no <code translate="no">javascript:</code> URLs, no shell to open them. OAuth proxies must ask for consent per client.</li>
+</ol>
+<h3>New words</h3>
+<dl class="gloss">
+  <dt>Token passthrough</dt><dd>Accepting a token not issued for your server and forwarding it to another API. Forbidden by the MCP spec.</dd>
+  <dt>Confused deputy</dt><dd>A trusted middleman (here, an MCP proxy server) tricked into using its authority for an attacker.</dd>
+  <dt>State handle</dt><dd>An ID a server mints (draft ID, cart ID) so the model can refer to saved state in later tool calls.</dd>
+  <dt>State handle hijacking</dt><dd>Using a handle that belongs to another user to read or change their state.</dd>
+  <dt>DNS rebinding</dt><dd>Re-pointing a domain to a local or internal IP so a web page can talk to servers it should not reach.</dd>
+  <dt>SSRF</dt><dd>Server-Side Request Forgery: getting a program to send requests to internal addresses on the attacker's behalf.</dd>
+  <dt>Least privilege</dt><dd>Granting only the scopes needed now, and asking for more (step-up) only when a tool needs them.</dd>
+</dl>
+<p><b>Read next:</b> <a href="https://modelcontextprotocol.io/specification/latest/basic/security_best_practices" target="_blank" rel="noopener">MCP specification: Security Best Practices</a>. Every trap in this lesson is there, with sequence diagrams and the exact MUST and SHOULD rules.</p>
+<div class="ask">Stuck on something? Ask your teacher. Try: "Review my route.ts for these six traps", "Explain the confused deputy attack slower", or "Quiz me on this in 3 days".</div>
+<div class="navrow"><a href="0007-auth-in-nextjs.html">Lesson 7: Handling auth in Next.js</a><a href="0009-ship-it.html">Lesson 9: Ship it + state of MCP</a></div>
+
+<section class="sources" id="sources">
+  <p><b>Simplifications in this lesson</b></p><ul id="simps"></ul>
+  <p><b>Sources</b> (all opened 13 December 2026)</p><ol id="srcs"></ol>
+</section>
+<div id="tip"></div>
+</main>
+
+<script src="../course.js"></script>
+
+
+<script>
+/* ================= 0. Shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const clamp = u => Math.max(0, Math.min(1, u));
+const E = u => { u = clamp(u); return u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2; };
+const seg = (u, a, b) => clamp((u - a) / (b - a));          // stagger sub-steps inside one step
+const softmax = (z, T = 1) => { const m = Math.max(...z.map(v => v / T)); const e = z.map(v => Math.exp(v / T - m)); const s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const pct = p => (p * 100 < 1 && p > 0 ? '<1' : Math.round(p * 100)) + '%';
+
+/* ================= 1. Walkthrough actions (pure: no random, no clock) ================= */
+function add(S, u, id, it) { S[id] = { ...it, op: (it.op ?? 1) * E(u) }; }
+function del(S, u, id) { if (!S[id]) return; if (u >= 1) delete S[id]; else S[id].op *= 1 - E(u); }
+function mv(S, u, id, to) { const it = S[id]; if (!it) return;
+  for (const [p, v] of Object.entries(to)) { if (typeof v === 'number' && typeof it[p] === 'number') it[p] += (v - it[p]) * E(u); else if (u >= .5) it[p] = v; } }
+function hl(S, u, ...ids) { if (u > 0) ids.forEach(id => S[id] && (S[id].hl = true)); }
+function fly(S, u, id, a, b, fill = 'var(--hl)') { if (u <= 0 || u >= 1) { delete S[id]; return; }
+  S[id] = { type: 'dot', x: a[0] + (b[0] - a[0]) * E(u), y: a[1] + (b[1] - a[1]) * E(u), fill, op: 1 }; }
+const box = (x, y, w, h, c, l1, tip, more = {}) => ({ type: 'box', x, y, w, h, c, l1, tip, ...more });
+const chip = (x, y, w, label, c, tip) => box(x, y, w, 28, c, label, tip, { mono: true });
+const text = (x, y, s, c = 'ts', tip, anchor = 'middle') => ({ type: 'text', x, y, s, c, tip, anchor });
+const arrow = (x1, y1, x2, y2, c1, c2, tip) => ({ type: 'arrow', x1, y1, x2, y2, c1x: c1[0], c1y: c1[1], c2x: c2[0], c2y: c2[1], tip });
+
+/* ================= 2. The walkthrough script ================= */
+const CH = [], BEATS = [];
+const chapter = name => CH.push({ name, beat: BEATS.length });
+const step = (dur, cap, fn, pause = true) => BEATS.push({ dur, cap, fn, pause, ch: CH.length - 1 });
+
+// positions
+const CL = [85, 142], SV = [345, 142], TR = [590, 142], ASP = [345, 48], TAS = [590, 48], ST = [345, 248], MAL = [85, 252], BR = [85, 252], DEV = [345, 252], EVIL = [590, 252];
+function msg(S, u, lines, tip = 'Real headers or short code. Code is written for this lesson; headers follow the MCP spec examples.') { lines.forEach((s, i) => add(S, u, 'm' + i, text(24, 336 + i * 20, s, 'mono-t', tip, 'start'))); }
+const panel = (S, u) => add(S, u, 'panel', box(10, 316, 660, 78, 'frame', null, 'The message panel: headers, token claims or short code.'));
+
+chapter('1 · Tokens stay where they belong');
+step(7, 'Alice\'s MCP client calls the Issues server with an access token. The authorization server issued it for this server: its audience (aud) is https://issues.example.com/mcp.', (S, u) => {
+  add(S, seg(u, 0, .3), 'cl', box(20, 120, 130, 44, 'c1', 'Alice\'s client', 'Alice\'s MCP client, inside her host app.'));
+  add(S, seg(u, 0, .3), 'sv', box(270, 120, 150, 44, 'c2', 'Issues server', 'Your Next.js MCP server at https://issues.example.com/mcp.'));
+  add(S, seg(u, .2, .5), 'as', box(270, 30, 150, 36, 'c4', 'auth.example.com', 'The authorization server for the Issues server. It issues tokens with aud = the Issues server.'));
+  add(S, seg(u, .3, .6), 'asA', arrow(268, 52, 120, 118, [200, 52], [140, 80], 'The authorization server issued the token to Alice\'s client (lessons 5–6).'));
+  add(S, seg(u, .3, .6), 'asL', text(188, 46, 'issued', 'ts'));
+  add(S, seg(u, .5, .8), 'cs', arrow(152, 142, 268, 142, [190, 142], [230, 142], 'Every request carries Authorization: Bearer <token>.'));
+  add(S, seg(u, .6, .9), 'tok', chip(140, 176, 130, 'aud: issues/mcp', 'c4', 'The token\'s audience: the Issues server\'s canonical URI.'));
+  panel(S, seg(u, .5, .8));
+  msg(S, seg(u, .6, 1), ['POST https://issues.example.com/mcp     Authorization: Bearer eyJhbGciOi…',
+    'claims {"iss":"https://auth.example.com","aud":"https://issues.example.com/mcp",',
+    '        "sub":"alice", …}'], 'Example token claims (a JWT access token, as in lesson 7). Values are made up.');
+});
+step(6, 'To create the issue, the tool calls another API: your tracker backend. That API is a separate resource server with its own audience.', (S, u) => {
+  add(S, seg(u, 0, .4), 'tr', box(520, 120, 140, 44, 'gray', 'Tracker API', 'A downstream API your tool calls. It is a different resource server.'));
+  add(S, seg(u, 0, .4), 'trL', text(590, 106, 'tracker.example.com', 'ts'));
+  add(S, seg(u, .3, .7), 'st', arrow(422, 142, 518, 142, [460, 142], [490, 142], 'The Issues server calls the Tracker API while running create_issue.'));
+  add(S, seg(u, .3, .7), 'stL', text(470, 132, 'calls', 'ts'));
+  msg(S, seg(u, .2, .6), ['create_issue runs inside the Issues server …', '… and must call https://tracker.example.com/issues to store the issue.', '']);
+});
+step(8, 'The trap: forwarding the same token. This is token passthrough. The spec says the MCP server MUST NOT pass through the token it received from the MCP client.', (S, u) => {
+  fly(S, seg(u, 0, .5), 'f1', [205, 190], [495, 190], 'var(--bad)');
+  add(S, seg(u, .45, .7), 'pass', chip(430, 176, 130, 'aud: issues/mcp', 'bad', 'The client\'s token, forwarded unchanged. It was never meant for the tracker.'));
+  add(S, seg(u, .6, .9), 'passL', text(495, 222, '✗ token passthrough', 'bad-t'));
+  msg(S, seg(u, .1, .5), ['// ✗ inside create_issue',
+    'await fetch("https://tracker.example.com/issues", { method: "POST",',
+    '  headers: { Authorization: `Bearer ${ctx.http?.authInfo?.token}` } });'], 'Illustrative buggy code written for this lesson.');
+  hl(S, seg(u, .5, 1), 'pass');
+});
+step(8, 'Why it hurts: the tracker cannot tell your server from the client, and its logs show the wrong caller. Controls tied to the token\'s audience are skipped. One stolen token now works in two places.', (S, u) => {
+  mv(S, seg(u, 0, .3), 'trL', { s: 'gets a token not for it' });
+  hl(S, u, 'tr', 'pass');
+  msg(S, seg(u, .1, .5), ['Risks named in the spec: security controls bypassed (rate limits, validation),',
+    'audit trail broken (the tracker logs the wrong identity), trust boundary broken',
+    '(a token accepted by several services: compromise one, reach the others).'], 'Summarised from the Token Passthrough section of the MCP Security Best Practices page.');
+});
+step(9, 'The fix: the Issues server acts as an OAuth client of the tracker. It gets a separate token, made for the tracker, from the tracker\'s own authorization server. It uses its own credentials or a token exchange such as RFC 8693.', (S, u) => {
+  del(S, seg(u, 0, .3), 'pass'); del(S, seg(u, 0, .3), 'passL');
+  mv(S, seg(u, 0, .3), 'trL', { s: 'tracker.example.com' });
+  add(S, seg(u, .2, .5), 'tas', box(520, 30, 140, 36, 'c4', 'Tracker\'s AS', 'The authorization server that protects the Tracker API. It issues tokens with aud = the tracker.'));
+  add(S, seg(u, .3, .6), 'tasA', arrow(520, 56, 424, 124, [480, 70], [440, 100], 'The Issues server gets its own token for the tracker from the tracker\'s AS.'));
+  add(S, seg(u, .3, .6), 'tasL', text(410, 84, 'own token', 'ts'));
+  add(S, seg(u, .5, .8), 'own', chip(430, 176, 130, 'aud: tracker', 'c4', 'A separate token whose audience is the tracker.'));
+  add(S, seg(u, .7, 1), 'ownL', text(495, 222, '✓ separate token', 'good-t'));
+  msg(S, seg(u, .2, .6), ['// ✓ the Issues server is an OAuth client of the tracker',
+    'const trackerToken = await getTrackerToken(userId); // aud = tracker',
+    'headers: { Authorization: `Bearer ${trackerToken}` }'], 'Illustrative code. getTrackerToken is a placeholder for your own credential or token-exchange logic.');
+});
+step(9, 'A related trap, the confused deputy, hits OAuth proxies that sign users in to a third-party API with one static client ID. A consent cookie at the third party can let an attacker\'s client skip consent. Proxies MUST ask for consent per client first.', (S, u) => {
+  add(S, seg(u, 0, .4), 'scid', text(590, 86, 'one static client_id', 'ts', 'An MCP proxy uses the same client ID at the third-party AS for every MCP client.'));
+  hl(S, seg(u, 0, 1), 'tas', 'sv');
+  msg(S, seg(u, .1, .5), ['Proxy rule (MUST): before redirecting to the third-party AS, show your own consent',
+    'page: client name, scopes, redirect_uri. Match redirect_uri exactly, store consent',
+    'per user and client_id, and set the state cookie only after the user approves.'], 'Summarised from the Confused Deputy section of the MCP Security Best Practices page.');
+});
+
+chapter('2 · Every call proves who it is');
+step(8, 'MCP has no sessions. A server that keeps state between calls mints a handle, here a draft ID, and the model passes it back as a tool argument.', (S, u) => {
+  del(S, seg(u, 0, .2), 'scid');
+  add(S, seg(u, 0, .4), 'store', box(270, 228, 150, 40, 'gray', 'State store', 'Where the server keeps drafts, found by their handle.'));
+  add(S, seg(u, 0, .4), 'svSt', arrow(345, 166, 345, 226, [345, 190], [345, 205], 'The server saves and loads state here.'));
+  add(S, seg(u, .3, .7), 'storeT', text(345, 286, 'draft_8f3k → Alice', 'mono-t', 'The stored draft and its owner.'));
+  fly(S, seg(u, .4, .8), 'f2', SV, CL);
+  msg(S, seg(u, .2, .6), ['server → client  {"result":{"resultType":"complete","content":[{"type":"text",',
+    '  "text":"Created draft draft_8f3k"}],"structuredContent":{"draftId":"draft_8f3k"}}}',
+    'later: tools/call add_comment {"draftId":"draft_8f3k","text":"…"}'], 'A tool result with a handle, in the shape of the spec\'s Stateful Tools example. Trimmed.');
+});
+step(9, 'Mallory has her own valid token. She sends Alice\'s draft ID. If the server looks state up by the handle alone, Mallory edits Alice\'s draft. This is state handle hijacking.', (S, u) => {
+  add(S, seg(u, 0, .3), 'mal', box(20, 230, 130, 44, 'c1', 'Mallory\'s client', 'Another user, with a valid token of her own.'));
+  add(S, seg(u, .2, .5), 'malA', arrow(152, 248, 290, 166, [210, 240], [260, 190], 'Mallory calls add_comment with Alice\'s draft ID.'));
+  add(S, seg(u, .3, .6), 'malL', text(190, 214, 'draftId: draft_8f3k', 'mono-t'));
+  fly(S, seg(u, .3, .7), 'f3', MAL, SV, 'var(--bad)');
+  add(S, seg(u, .6, .9), 'hj', text(345, 304, '✗ looked up by handle only', 'bad-t'));
+  hl(S, seg(u, .6, 1), 'store');
+  msg(S, seg(u, .1, .5), ['// ✗ any caller who knows the ID gets the draft',
+    'const draft = await db.drafts.get(draftId);', ''], 'Illustrative buggy code written for this lesson.');
+});
+step(9, 'The fix: possession of a handle is never authentication. Store state under userId:handle, where the user ID comes from the verified token, and mint random handles that cannot be guessed.', (S, u) => {
+  mv(S, seg(u, .2, .5), 'hj', { s: '✓ key = userId:handle', c: 'good-t' });
+  mv(S, seg(u, .2, .5), 'storeT', { s: 'alice:draft_8f3k' });
+  msg(S, seg(u, .1, .5), ['// ✓ the user ID comes from the verified token, never from the arguments',
+    'const userId = ctx.http?.authInfo?.extra?.userId;',
+    'const draft = await db.drafts.get(`${userId}:${draftId}`); // null for Mallory'], 'Illustrative code. extra.userId is set by your verifyToken, as in lesson 7.');
+  hl(S, seg(u, .3, 1), 'store');
+});
+step(10, 'Scopes limit the damage of a stolen token. Ask for a small read scope first. When a write tool needs more, answer HTTP 403 with error="insufficient_scope" so the client steps up. For a single tool, the SDK\'s scopeChallenge sends that 403 (lesson 7). An isError result from inside the tool would not.', (S, u) => {
+  del(S, seg(u, 0, .3), 'mal'); del(S, seg(u, 0, .3), 'malA'); del(S, seg(u, 0, .3), 'malL');
+  mv(S, seg(u, .1, .4), 'tok', { l1: 'scope: issues:read', w: 150 });
+  fly(S, seg(u, .3, .6), 'f4', CL, SV); fly(S, seg(u, .6, .9), 'f5', SV, CL, 'var(--bad)');
+  add(S, seg(u, .6, .9), 's403', text(210, 108, '403 insufficient_scope', 'bad-t'));
+  msg(S, seg(u, .2, .6), ['create_issue: scopeChallenge: requireScopes("issues:read", "issues:write")',
+    '← 403 Forbidden  WWW-Authenticate: Bearer error="insufficient_scope",',
+    'scope="issues:read issues:write", resource_metadata="…/oauth-protected-resource/mcp"'], 'Shape follows the spec\'s insufficient scope example and lesson 7. Scope names are made up.');
+  hl(S, seg(u, .1, 1), 'tok');
+});
+
+chapter('3 · Don\'t trust the browser or the URL');
+step(9, 'DNS rebinding: a page on evil.example re-points its own domain to 127.0.0.1. Your browser then sends that page\'s requests to your local dev server, and the browser treats them as the page\'s own site.', (S, u) => {
+  ['store', 'svSt', 'storeT', 'hj', 's403', 'tok', 'own', 'ownL'].forEach(id => del(S, seg(u, 0, .3), id));
+  add(S, seg(u, .2, .5), 'br', box(20, 230, 130, 44, 'gray', 'Your browser', 'Your browser, with a malicious page open.'));
+  add(S, seg(u, .2, .5), 'brL', text(85, 290, 'page on evil.example', 'ts'));
+  add(S, seg(u, .3, .6), 'dev', box(270, 230, 150, 44, 'c2', 'Your dev server', 'The same Next.js MCP server, running on your laptop.'));
+  add(S, seg(u, .3, .6), 'devL', text(345, 290, '127.0.0.1:3000', 'mono-t'));
+  add(S, seg(u, .5, .8), 'brA', arrow(152, 252, 268, 252, [190, 252], [230, 252], 'The malicious page sends a POST to your local MCP endpoint.'));
+  add(S, seg(u, .5, .8), 'brAL', text(210, 242, 'POST /mcp', 'ts'));
+  fly(S, seg(u, .6, .95), 'f6', BR, DEV, 'var(--bad)');
+  msg(S, seg(u, .2, .6), ['POST http://evil.example:3000/mcp     (evil.example now resolves to 127.0.0.1)',
+    'Origin: http://evil.example:3000', 'Content-Type: application/json'], 'Illustrative request. The Origin header still names the attacker\'s site.');
+});
+step(10, 'The fix: check Origin (and Host) on every request. A present Origin not on your list gets 403. That stops rebinding. Binding dev to 127.0.0.1 (next dev listens on 0.0.0.0 by default) is a separate fix. It keeps other machines on your network out.', (S, u) => {
+  add(S, seg(u, .2, .5), 'o403', text(210, 274, '403 Forbidden', 'good-t'));
+  msg(S, seg(u, .1, .5), ['const rejected = hostHeaderValidationResponse(req, localhostAllowedHostnames())',
+    '  ?? originValidationResponse(req, localhostAllowedOrigins());   // 403 if bad',
+    '// helpers from @modelcontextprotocol/server · and: next dev -H 127.0.0.1'], 'Pattern from the MCP TypeScript SDK\'s createMcpHandler docs. In production, list your own hostnames.');
+  hl(S, seg(u, .2, 1), 'dev');
+});
+step(10, 'Two traps live in the client. A malicious server can point discovery at internal addresses (SSRF), or hand over a javascript: authorization URL. Clients must check every URL before they fetch or open it.', (S, u) => {
+  add(S, seg(u, 0, .3), 'evil', box(520, 230, 140, 44, 'bad', 'Evil MCP server', 'A malicious MCP server the user connected to.'));
+  add(S, seg(u, .2, .5), 'evA', arrow(518, 240, 152, 156, [420, 205], [220, 200], 'The malicious server\'s 401 points the client at an internal address.'));
+  add(S, seg(u, .3, .6), 'evL', text(345, 214, 'resource_metadata="http://169.254.169.254/…"', 'mono-t'));
+  hl(S, seg(u, .4, 1), 'cl');
+  msg(S, seg(u, .2, .6), ['Client checks: require https (except loopback in dev); block 10/8, 172.16/12,',
+    '192.168/16, 127/8, 169.254/16 and private IPv6; check every redirect again;',
+    'open only http(s) authorization URLs, never javascript: or data:, never via a shell.'], 'Summarised from the SSRF and Authorization URL Validation sections of the MCP Security Best Practices page.');
+});
+step(8, 'The whole picture: each trap is a place where something was trusted without a check: a token, a handle, an Origin or a URL.', (S, u) => {
+  hl(S, u, 'sv', 'tr', 'dev', 'cl');
+  msg(S, seg(u, 0, .4), ['1 no token passthrough · 2 per-client consent in OAuth proxies',
+    '3 bind handles to the user · 4 small scopes, step up with 403 insufficient_scope',
+    '5 Origin check + bind to 127.0.0.1 · 6 clients: block SSRF and dangerous URLs'], 'Recap of the six traps.');
+});
+
+
+/* ================= 3. Walkthrough engine (keep) ================= */
+function makePlayer(root) {
+  const SETTLE = .5, EPS = .001; let acc = 0;
+  BEATS.forEach(b => { b.t0 = acc; b.t1 = acc + b.dur + SETTLE; acc = b.t1; });
+  const TOTAL = acc; CH.forEach(c => c.t0 = BEATS[c.beat].t0);
+  function stateAt(t) { const S = {}; let i = 0;
+    for (; i < BEATS.length && t >= BEATS[i].t1; i++) BEATS[i].fn(S, 1);
+    Object.values(S).forEach(it => it.hl = false);
+    if (i >= BEATS.length) i = BEATS.length - 1; else BEATS[i].fn(S, clamp((t - BEATS[i].t0) / BEATS[i].dur));
+    return { S, i }; }
+  const T = (x, y, s, c, a = 'middle') => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${esc(s)}</text>`;
+  function draw(it, now) {
+    const op = clamp(it.op ?? 1); if (op < .01) return '';
+    const tp = it.tip ? ` data-tip="${esc(it.tip)}"` : '', o = ` opacity="${op.toFixed(3)}"`;
+    if (it.type === 'text') return `<g${o}${tp}>${T(it.x, it.y, it.s, it.c, it.anchor)}</g>`;
+    if (it.type === 'dot') return `<circle cx="${it.x}" cy="${it.y}" r="6" fill="${it.fill}"${o}/>`;
+    if (it.type === 'arrow') return `<path class="arr" d="M${it.x1} ${it.y1}C${it.c1x} ${it.c1y} ${it.c2x} ${it.c2y} ${it.x2} ${it.y2}" marker-end="url(#ah)"${o}${tp}/>`;
+    const fr = it.c === 'frame';
+    let s = `<g class="${fr ? '' : 'c-' + it.c}"${o}${tp}><rect class="${fr ? 'frame' : ''}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${fr ? 8 : 5}" stroke-width="0.8"${it.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (it.l1) s += it.mono ? `<text class="tm" x="${it.x + it.w / 2}" y="${it.y + it.h / 2}" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)">${esc(it.l1)}</text>` : T(it.x + it.w / 2, it.y + it.h / 2, it.l1, fr ? 'ts' : 'tm');
+    s += '</g>';
+    if (it.hl) s += `<rect class="hlr" x="${it.x - 3}" y="${it.y - 3}" width="${it.w + 6}" height="${it.h + 6}" rx="7" opacity="${(op * (.55 + .45 * Math.sin(now / 260))).toFixed(3)}"/>`;
+    return s; }
+  let t = 0, playing = false, speed = 1, last = null, skipPause = -1, capKey = '';
+  const q = s => root.querySelector(s);
+  const beatAt = tt => { let i = 0; while (i < BEATS.length - 1 && tt >= BEATS[i].t1) i++; return i; };
+  function setPlaying(p) { playing = p;
+    if (p) { if (t >= TOTAL - 2 * EPS) t = 0; const i = beatAt(t); if (t >= BEATS[i].t1 - 2 * EPS) skipPause = i; }
+    q('.play').textContent = p ? 'Pause' : 'Play'; q('.play').classList.toggle('is-playing', p); }
+  function seek(tt, play) { t = Math.max(0, Math.min(TOTAL - EPS, tt)); skipPause = -1; setPlaying(!!play); }
+  function tick(now) {
+    const dt = last == null ? 0 : Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { const i = beatAt(t), b = BEATS[i]; let nt = t + dt * speed;
+      if (i !== skipPause && b.pause && nt >= b.t1 - EPS) { nt = b.t1 - EPS; setPlaying(false); }
+      if (nt >= TOTAL - EPS) { nt = TOTAL - EPS; setPlaying(false); }
+      if (beatAt(nt) !== i) skipPause = -1; t = nt; }
+    const { S, i } = stateAt(t);
+    q('.dyn').innerHTML = Object.values(S).map(it => draw(it, now)).join('');
+    const b = BEATS[i], atEnd = t >= b.t1 - .03, key = i + '|' + playing + '|' + atEnd;
+    if (key !== capKey) { capKey = key;
+      q('.capch').textContent = `Chapter ${CH[b.ch].name} · step ${i + 1} of ${BEATS.length}`;
+      q('.captext').textContent = b.cap;
+      q('.caphint').textContent = playing ? '' : atEnd ? (i === BEATS.length - 1 ? 'Done. Drag the bar or pick a chapter to watch again.' : 'Paused. Press Play or Space to continue.') : 'Paused.';
+      [...q('.chips').children].forEach((c, k) => c.classList.toggle('on', k === b.ch));
+      q('.next').disabled = i === BEATS.length - 1; }
+    const p = t / TOTAL * 100 + '%'; q('.fill').style.width = p; q('.knob').style.left = p;
+    const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    q('.time').textContent = `${f(t)} / ${f(TOTAL)}`;
+    requestAnimationFrame(tick); }
+  q('.ticks').innerHTML = CH.map(c => `<div class="tick" style="left:${c.t0 / TOTAL * 100}%"></div>`).join('');
+  q('.chips').innerHTML = CH.map((c, k) => `<button data-ch="${k}">${esc(c.name)}</button>`).join('');
+  q('.chips').onclick = e => { const b = e.target.closest('[data-ch]'); if (b) seek(CH[+b.dataset.ch].t0, true); };
+  q('.play').onclick = () => setPlaying(!playing);
+  q('.replay').onclick = () => seek(BEATS[beatAt(t)].t0, true);
+  q('.next').onclick = () => { const i = beatAt(t); if (i < BEATS.length - 1) seek(BEATS[i + 1].t0, true); };
+  q('.speed').onchange = e => speed = +e.target.value;
+  const sc = q('.scrub'), posT = x => { const r = sc.getBoundingClientRect(); return clamp((x - r.left) / r.width) * TOTAL; };
+  let drag = false;
+  sc.onpointerdown = e => { drag = true; sc.setPointerCapture(e.pointerId); seek(posT(e.clientX), false); };
+  sc.onpointermove = e => { if (drag) seek(posT(e.clientX), false); };
+  sc.onpointerup = sc.onpointercancel = () => drag = false;
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button, select, input, textarea')) return;
+    const r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only when the player is on screen
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') q('.next').click(); else if (e.key === 'ArrowLeft') q('.replay').click(); });
+  seek(0, false); requestAnimationFrame(tick);
+}
+makePlayer($('#wt'));
+
+/* ================= 4. Tooltips (keep) ================= */
+(() => { const tip = $('#tip'), app = $('#app');
+  document.addEventListener('mousemove', e => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.textContent = el.dataset.tip; tip.style.display = 'block';
+    const a = app.getBoundingClientRect();
+    let left = e.clientX - a.left + 14; if (left + tip.offsetWidth > a.width - 4) left = e.clientX - a.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(4, left) + 'px'; tip.style.top = e.clientY - a.top + 18 + 'px'; }); })();
+
+/* ================= 5. The explorer: spot the bug ================= */
+(() => {
+  const TRAPS = ['Token passthrough', 'Confused deputy', 'State handle hijacking', 'Over-broad scopes', 'Missing Origin check', 'SSRF in discovery'];
+  const SN = [
+    { ctx: 'A tool in app/mcp/route.ts. It saves the issue in your tracker backend.', trap: 0, spot: 'pass',
+      bug: `async ({ title }, ctx) => {
+  await fetch("https://tracker.example.com/issues", {
+    method: "POST",
+    headers: { Authorization: \`Bearer \${ctx.http?.authInfo?.token}\` },
+    body: JSON.stringify({ title }),
+  });
+  return { content: [{ type: "text", text: "Issue created" }] };
+}`,
+      fix: `async ({ title }, ctx) => {
+  const userId = ctx.http?.authInfo?.extra?.userId;
+  // a separate token for the tracker, issued by the tracker's AS
+  const trackerToken = await getTrackerToken(userId);
+  await fetch("https://tracker.example.com/issues", {
+    method: "POST",
+    headers: { Authorization: \`Bearer \${trackerToken}\` },
+    body: JSON.stringify({ title }),
+  });
+  return { content: [{ type: "text", text: "Issue created" }] };
+}`,
+      why: 'The client\'s token is forwarded to another API. The spec says the MCP server MUST NOT pass through the token it received. The upstream call needs a separate token issued for the tracker.' },
+    { ctx: 'A tool that adds a comment to a draft created earlier. Drafts are stored by ID.', trap: 2, spot: 'store',
+      bug: `server.registerTool("add_comment", {
+  description: "Add a comment to a draft issue",
+  inputSchema: z.object({ draftId: z.string(), text: z.string() }),
+}, async ({ draftId, text }) => {
+  const draft = await db.drafts.get(draftId);
+  draft.comments.push(text);
+  await db.drafts.put(draftId, draft);
+  return { content: [{ type: "text", text: "Comment added" }] };
+});`,
+      fix: `}, async ({ draftId, text }, ctx) => {
+  const userId = ctx.http?.authInfo?.extra?.userId; // from the verified token
+  const key = \`\${userId}:\${draftId}\`;
+  const draft = await db.drafts.get(key);
+  if (!draft) return { isError: true,
+    content: [{ type: "text", text: "Unknown or expired draft" }] };
+  draft.comments.push(text);
+  await db.drafts.put(key, draft);
+  return { content: [{ type: "text", text: "Comment added" }] };
+});`,
+      why: 'Anyone who knows or guesses a draft ID can change that draft. Servers MUST NOT treat possession of a handle as authentication, and SHOULD bind handles to the user from the verified token.' },
+    { ctx: 'The MCP route as it is started on a developer laptop.', trap: 4, spot: 'origin',
+      bug: `// app/mcp/route.ts
+export { authHandler as GET, authHandler as POST };
+
+// package.json
+"dev": "next dev"   // listens on 0.0.0.0 by default`,
+      fix: `// app/mcp/route.ts
+import { hostHeaderValidationResponse, localhostAllowedHostnames,
+  localhostAllowedOrigins, originValidationResponse } from "@modelcontextprotocol/server";
+
+async function guarded(req: Request) {
+  // dev allowlists; in production list your own hostnames instead
+  const rejected =
+    hostHeaderValidationResponse(req, localhostAllowedHostnames()) ??
+    originValidationResponse(req, localhostAllowedOrigins()); // 403
+  return rejected ?? authHandler(req);
+}
+export { guarded as GET, guarded as POST };
+
+// package.json: keeps other machines on your network out
+"dev": "next dev -H 127.0.0.1"`,
+      why: 'Nothing checks the Origin or Host header. Servers MUST validate Origin and answer 403 if it is present and invalid. Together with a Host check, that is what stops DNS rebinding. mcp-handler and the SDK\'s handler do no Origin/Host validation, but the SDK exports helpers for it. Binding dev to 127.0.0.1 is a separate SHOULD: it keeps other machines on your network out, but does not stop rebinding by itself.' },
+    { ctx: 'The auth wrapper around the whole MCP route.', trap: 3, spot: 'scope',
+      bug: `const authHandler = withMcpAuth(handler, verifyToken, {
+  required: true,
+  // every request, even tools/list, needs every scope
+  requiredScopes: ["issues:read", "issues:write", "issues:admin"],
+  resourceMetadataPath: "/.well-known/oauth-protected-resource/mcp",
+});`,
+      fix: `const authHandler = withMcpAuth(handler, verifyToken, {
+  required: true,
+  requiredScopes: ["issues:read"], // small baseline for every request
+  resourceMetadataPath: "/.well-known/oauth-protected-resource/mcp",
+});
+
+// write tools ask for more, per tool (SDK option, as in lesson 7)
+server.registerTool("create_issue", {
+  /* title, description, inputSchema … */
+  scopeChallenge: requireScopes("issues:read", "issues:write"),
+}, createIssue);
+// verifyToken sets resourceMetadataUrl in AuthInfo for the 403 challenge`,
+      why: 'Asking for every scope up front means one leaked token can do everything. The spec recommends a minimal initial scope set and step-up when a privileged operation is first used. A scope check inside the tool callback can only return isError; the SDK\'s scopeChallenge answers HTTP 403 insufficient_scope, which is what makes the client step up.' },
+    { ctx: 'Your server is an OAuth proxy. Users sign in to a third-party tracker through it, with one client ID registered at the tracker.', trap: 1, spot: 'deputy',
+      bug: `// app/authorize/route.ts
+export async function GET(req: Request) {
+  const q = new URL(req.url).searchParams;
+  await saveRedirect(q.get("client_id"), q.get("redirect_uri"));
+  const up = new URL("https://tracker.example.com/oauth/authorize");
+  up.searchParams.set("client_id", STATIC_CLIENT_ID);
+  up.searchParams.set("redirect_uri", "https://issues.example.com/callback");
+  return Response.redirect(up);
+}`,
+      fix: `export async function GET(req: Request) {
+  const q = new URL(req.url).searchParams;
+  const client = await getRegisteredClient(q.get("client_id"));
+  if (!client || client.redirectUri !== q.get("redirect_uri"))
+    return new Response("Bad request", { status: 400 }); // exact match
+  if (!(await hasConsent(userIdFrom(req), client.id)))
+    return showConsentPage(client); // name, scopes, redirect_uri
+  // only now: set the state cookie and redirect to the third party
+}`,
+      why: 'The proxy forwards straight to the third party with its static client ID. A consent cookie there lets an attacker\'s client skip consent. MCP proxies MUST get per-client consent first and match redirect_uri exactly.' },
+    { ctx: 'Your Next.js app is also an MCP client: users paste any MCP server URL and your backend connects to it.', trap: 5, spot: 'ssrf',
+      bug: `const res = await fetch(serverUrl, { method: "POST", body });
+if (res.status === 401) {
+  const h = res.headers.get("www-authenticate") ?? "";
+  const prmUrl = /resource_metadata="([^"]+)"/.exec(h)?.[1];
+  const prm = await fetch(prmUrl!).then(r => r.json());
+  // …then fetch prm.authorization_servers[0] metadata
+}`,
+      fix: `const prmUrl = /resource_metadata="([^"]+)"/.exec(h)?.[1];
+const u = new URL(prmUrl!);
+if (u.protocol !== "https:") throw new Error("PRM URL must use https");
+// send discovery through an egress proxy (or a vetted library) that
+// blocks private, loopback and link-local IPs, and re-checks
+// every redirect hop instead of following redirects blindly
+const prm = await safeFetch(u, { redirect: "manual" });`,
+      why: 'The server-side client fetches whatever URL the remote server names, including http://169.254.169.254/. Clients deployed on servers MUST consider SSRF: require HTTPS, block private ranges, validate redirects.' },
+  ];
+  let cur = 0; const answered = SN.map(() => null);
+  const svg = $('#exSvg'), code = $('#snipCode code'), ctxEl = $('#snipCtx'), verdict = $('#verdict'), fixBox = $('#showFix');
+  $('#snips').innerHTML = SN.map((s, i) => `<button data-i="${i}">Snippet ${i + 1}</button>`).join('');
+  $('#traps').innerHTML = TRAPS.map((t, k) => `<button data-k="${k}">${esc(t)}</button>`).join('');
+  // spot: [x, y, label]
+  const SPOTS = { pass: [465, 120, 'client token sent to the tracker'], store: [420, 200, 'another user\'s handle accepted'], origin: [176, 199, 'cross-site request reaches /mcp'],
+    scope: [191, 122, 'one token can do everything'], deputy: [560, 64, 'consent skipped at the third party'], ssrf: [40, 62, 'client fetches internal URLs'] };
+  function draw() {
+    const s = SN[cur], a = answered[cur], fixed = fixBox.checked;
+    let g = `<defs><marker id="ahx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8a867b" stroke-width="1.5"/></marker></defs>`;
+    const B = (x, y, w, c, l, tip) => `<g class="c-${c}" data-tip="${esc(tip)}"><rect x="${x}" y="${y}" width="${w}" height="40" rx="8" stroke-width=".8"/><text class="tm" x="${x + w / 2}" y="${y + 24}" text-anchor="middle">${esc(l)}</text></g>`;
+    g += B(250, 12, 150, 'c4', s.spot === 'deputy' ? 'tracker.example.com AS' : 'auth.example.com', 'An authorization server.');
+    g += B(12, 84, 120, 'c1', 'MCP client', 'The MCP client (in a host, or in your own backend for snippet 6).');
+    g += B(250, 84, 150, 'c2', 'Issues server', 'Your Next.js MCP server.');
+    g += B(530, 84, 138, 'gray', 'Tracker API', 'A downstream API your tools call.');
+    g += B(12, 180, 120, 'gray', 'Browser page', 'Any web page open in the user\'s browser.');
+    g += B(250, 180, 150, 'gray', 'State store', 'Where your server keeps state, found by handle.');
+    g += `<path class="arr" d="M250 32 C190 32, 140 48, 125 82" marker-end="url(#ahx)"/><path class="arr" d="M134 104 L248 104" marker-end="url(#ahx)"/>`;
+    g += `<path class="arr" d="M402 104 L528 104" marker-end="url(#ahx)"/><path class="arr" d="M134 200 C200 200, 230 150, 262 126" marker-end="url(#ahx)"/><path class="arr" d="M325 126 L325 178" marker-end="url(#ahx)"/>`;
+    if (s.spot === 'deputy') g += `<path class="arr" d="M402 32 C470 32, 540 50, 560 82" marker-end="url(#ahx)"/>`;
+    if (s.spot === 'ssrf') g += `<g class="c-gray" data-tip="An internal address, for example a cloud metadata service."><rect x="530" y="180" width="138" height="40" rx="8" stroke-width=".8" stroke-dasharray="4 3"/><text class="tm" x="599" y="204" text-anchor="middle">169.254.169.254</text></g><path class="arr" d="M134 118 C200 165, 440 165, 528 198" marker-end="url(#ahx)"/>`;
+    if (a === null) g += `<text class="ts" x="340" y="242" text-anchor="middle">Pick a trap above to reveal where the attacker gets in.</text>`;
+    else { const [x, y, l] = SPOTS[s.spot], ok = fixed;
+      g += `<g class="pin${ok ? ' ok' : ''}"><circle cx="${x}" cy="${y}" r="12"/><text x="${x}" y="${y + 4}" text-anchor="middle">${ok ? '✓' : '!'}</text></g>`;
+      g += `<text class="${ok ? 'good-t' : 'bad-t'}" x="340" y="242" text-anchor="middle">${esc(ok ? 'Fixed: this entry point is blocked' : 'Attacker gets in at the marker: ' + l)}</text>`; }
+    svg.innerHTML = g;
+  }
+  function render() {
+    const s = SN[cur], a = answered[cur];
+    fixBox.disabled = a === null; if (a === null) fixBox.checked = false;
+    [...$('#snips').children].forEach((b, i) => { b.classList.toggle('on', i === cur); b.textContent = `Snippet ${i + 1}` + (answered[i] === null ? '' : answered[i] === SN[i].trap ? ' ✓' : ' ✗'); });
+    ctxEl.textContent = s.ctx;
+    code.textContent = fixBox.checked ? s.fix : s.bug;
+    [...$('#traps').children].forEach((b, k) => { b.classList.toggle('correct', a !== null && k === s.trap); b.classList.toggle('wrong', a !== null && k === a && a !== s.trap); });
+    verdict.textContent = a === null ? 'Which trap is this?' : (a === s.trap ? '✓ Right: ' : `✗ Not quite. This is ${TRAPS[s.trap].toLowerCase()}. `) + (a === null ? '' : s.why + (fixBox.checked ? '' : ' Tick "Show the fixed code" to see the fix.'));
+    draw();
+  }
+  $('#snips').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { cur = +b.dataset.i; fixBox.checked = false; render(); } };
+  $('#traps').onclick = e => { const b = e.target.closest('[data-k]'); if (b && answered[cur] === null) { answered[cur] = +b.dataset.k; render(); } };
+  fixBox.onchange = render;
+  $('#resetEx').onclick = () => { answered.fill(null); cur = 0; fixBox.checked = false; render(); };
+  render();
+})();
+
+/* ================= 6. Quiz ================= */
+const QUIZ = [
+  { q: 'In review you see create_issue forward ctx.http.authInfo.token to your tracker API. Both trust the same AS. What do you say?', a: ['Fine, because both services trust the same AS', 'Token passthrough: use a separate token for the tracker', 'Fine, as long as the token has not expired yet'], c: 1,
+    why: ['Trusting the same AS does not make the token\'s audience the tracker. The spec forbids passing the client\'s token through.', 'Right. The MCP server MUST NOT pass through the client\'s token. It gets a separate token issued for the tracker.', 'Expiry is not the problem. The token was issued for the Issues server, not the tracker.'] },
+  { q: 'Mallory calls add_comment with Alice\'s draft ID and her own valid token. Which check stops her?', a: ['Verifying the signature on Mallory\'s token', 'Rejecting requests without an Mcp-Session-Id', 'Looking up the draft as userId:draftId'], c: 2,
+    why: ['Mallory\'s token is valid. Signature checks prove who she is, not that the draft is hers.', 'Sessions were removed in 2026-07-28, and a session ID would not prove ownership either.', 'Right. Bind the handle to the user ID from the verified token, so Mallory\'s key finds nothing.'] },
+  { q: 'Your local MCP server gets a POST with Origin: http://evil.example:3000. What should it answer?', a: ['403 Forbidden', '401 with a WWW-Authenticate header', '200, because Origin is only advisory'], c: 0,
+    why: ['Right. If Origin is present and invalid, servers MUST respond with 403.', 'A 401 invites the page to sign in. The request comes from a site you do not allow, so refuse it with 403.', 'The spec makes Origin validation a MUST, to stop DNS rebinding.'] },
+  { q: 'Which of these is the job of the MCP client, not your server?', a: ['Checking the token\'s audience claim', 'Validating the Origin header', 'Blocking 169.254.169.254 during discovery'], c: 2,
+    why: ['Audience checks happen in the server that receives the token.', 'Origin validation is a server MUST in the Streamable HTTP transport.', 'Right. Clients follow URLs from servers during discovery, so they must block private and link-local addresses (SSRF).'] },
+  { q: 'A user mostly reads issues and sometimes creates one. Which scope plan follows the spec\'s advice?', a: ['Ask for read, write and admin once, to avoid prompts', 'Start with read; answer 403 insufficient_scope for write', 'Use one scope called all for every tool'], c: 1,
+    why: ['Broad up-front scopes make a leaked token far more harmful. The spec lists this as a common mistake.', 'Right. Start with a minimal scope, then step up through a 403 with error="insufficient_scope" and the needed scope.', 'Wildcard or omnibus scopes are listed as a common mistake in the spec.'] },
+];
+
+(() => { let right = 0, done = 0; const host = $('#quiz');
+  QUIZ.forEach((item, qi) => { const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.q)}</div>` + item.a.map((a, k) => `<button class="opt" data-k="${k}">${esc(a)}</button>`).join('') + '<div class="fb" aria-live="polite"></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || d.dataset.done) return;
+      const k = +b.dataset.k; d.dataset.done = 1; done++; if (k === item.c) right++;
+      d.querySelectorAll('.opt').forEach((o, j) => { if (j === item.c) o.classList.add('correct'); else if (j === k) o.classList.add('wrong'); });
+      d.querySelector('.fb').textContent = (k === item.c ? '' : 'Not quite. ') + item.why[k] + (k === item.c ? '' : ' Answer: ' + item.a[item.c] + '. ' + item.why[item.c].replace(/^Right\.\s*/, ''));
+      $('#score').textContent = `${right} of ${done} right` + (done === QUIZ.length ? (right === QUIZ.length ? '. Well done. Come back in 3 days and try again without looking.' : '. Re-watch the step you missed, then try the explain-back below.') : ''); });
+    host.appendChild(d); }); })();
+
+/* ================= 7. Sources (only pages opened) and simplifications ================= */
+const SOURCES = [
+  ['MCP specification 2026-07-28, "Security Best Practices": confused deputy, token passthrough, SSRF, state handle hijacking, local server compromise, authorization URL validation, mix-up, scope minimization', 'https://modelcontextprotocol.io/specification/latest/basic/security_best_practices'],
+  ['MCP specification 2026-07-28, "Authorization Security Considerations": access token privilege restriction (separate upstream token, no passthrough), token theft, communication security', 'https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations'],
+  ['MCP specification 2026-07-28, "Authorization": token handling, insufficient_scope 403 example, step-up, iss validation and expected SHOULD→MUST upgrade', 'https://modelcontextprotocol.io/specification/latest/basic/authorization'],
+  ['MCP specification 2026-07-28, "Streamable HTTP": Origin validation (403), bind to 127.0.0.1', 'https://modelcontextprotocol.io/specification/latest/basic/transports/streamable-http'],
+  ['MCP specification 2026-07-28, "Tools": Stateful Tools (handles), annotations untrusted, security considerations', 'https://modelcontextprotocol.io/specification/latest/server/tools'],
+  ['MCP specification 2026-07-28, overview: "Security and Trust & Safety" principles', 'https://modelcontextprotocol.io/specification/latest'],
+  ['Next.js docs, "next CLI": next dev -H/--hostname, default 0.0.0.0 (last updated 4 Dec 2026)', 'https://nextjs.org/docs/app/api-reference/cli/next'],
+  ['vercel-labs/mcp-handler 2.5.0 source, src/handler/mcp-api-handler.ts: wraps the SDK\'s createMcpHandler; no Origin option', 'https://github.com/vercel-labs/mcp-handler/blob/main/src/handler/mcp-api-handler.ts'],
+  ['Claude Help Center, "Get started with custom connectors using remote MCP": warning about hidden instructions from malicious servers (page says "updated over a week ago")', 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp'],
+  ['MCP Roadmap (last updated 16 Nov 2026): next release targeted 30 March 2027; DPoP, agent identity, RFC 8693 token exchange', 'https://modelcontextprotocol.io/development/roadmap'],
+  ['RFC 8693, "OAuth 2.0 Token Exchange" (January 2020)', 'https://www.rfc-editor.org/rfc/rfc8693.html'],
+  ['vercel-labs/mcp-handler docs/AUTHORIZATION.md: requiredScopes applies to every request, per-tool policy belongs in your HTTP layer; "Do not return or log authInfo.token from a tool"', 'https://github.com/vercel-labs/mcp-handler/blob/main/docs/AUTHORIZATION.md'],
+  ['MCP TypeScript SDK source, packages/server/src/server/createMcpHandler.ts: "performs no Origin/Host validation", example with hostHeaderValidationResponse and originValidationResponse; requireScopes in server/scopeChallenge.ts', 'https://github.com/modelcontextprotocol/typescript-sdk/blob/main/packages/server/src/server/createMcpHandler.ts'],
+];
+const SIMPLIFICATIONS = [
+  'The Tracker API, Mallory, evil.example and every code snippet are made up for this lesson. getTrackerToken, safeFetch, hasConsent and similar helpers are placeholders for your own code.',
+  'The token passthrough fix shows one separate token. How you get it (your server\'s own client credentials, a per-user OAuth grant to the tracker, or RFC 8693 token exchange) depends on the tracker\'s authorization server.',
+  'The confused deputy attack is compressed into one step. The full attack needs four conditions together: a static client ID, dynamic client registration, a consent cookie at the third party, and no per-client consent.',
+  'The DNS rebinding step shows the idea, not the timing tricks attackers use to switch DNS answers.',
+  'The SSRF list of blocked ranges is shortened. The spec also warns that hand-written IP checks miss encoding tricks and recommends egress proxies.',
+  'Other traps on the spec page are left out: local server compromise via one-click install commands, the stdio proxy escalation, localhost redirect URI impersonation and mix-up attacks (covered in lesson 6).',
+  'The hotel concierge analogy is a teaching device, not a technical claim.',
+];
+
+$('#srcs').innerHTML = SOURCES.map(([n, u], i) => `<li id="src${i + 1}"><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+$('#simps').innerHTML = SIMPLIFICATIONS.map(s => `<li>${esc(s)}</li>`).join('');
+
+
+/* ================= 8. Theme toggle (keep) ================= */
+$('#themeBtn').onclick = () => { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+/* ================= 9. Sidebar: course lessons (from ../course.js) + sections (keep) ================= */
+(() => { const side = $('#side'), btn = $('#sideBtn'); if (!side) return;
+  const C = window.COURSE, here = decodeURIComponent(location.pathname.split('/').pop());
+  let h = '';
+  if (C) {
+    const done = C.lessons.filter(l => l.status === 'mastered').length;
+    h += `<a class="side-course" href="../${C.roadmap}">${esc(C.title)}<small>Roadmap: ${done} of ${C.lessons.length} mastered</small></a>${C.cheatsheet ? `<a class="side-link" href="../${C.cheatsheet}">Cheat sheet</a>` : ''}${C.home ? `<a class="side-link" href="../${C.home}">All courses</a>` : ''}<div class="side-h">Lessons</div><ol>` +
+      C.lessons.map(l => { const cur = l.file === here, inner = `<span class="dot ${l.status}"></span><span>${l.n}. ${esc(l.t)}</span>`;
+        return `<li class="${cur ? 'cur' : ''}">${l.file && !cur ? `<a href="${l.file}">${inner}</a>` : `<span class="${l.file ? '' : 'soon'}" ${l.file ? '' : 'title="Not built yet"'}>${inner}</span>`}</li>`; }).join('') + '</ol>';
+  }
+  const secs = [...document.querySelectorAll('.sec-num')];
+  secs.forEach((s, i) => s.id = s.id || 'sec' + (i + 1));
+  h += '<div class="side-h">In this lesson</div><ol class="side-secs">' +
+    secs.map(s => `<li><a href="#${s.id}">${esc(s.textContent.replace(/^\s*\d+\s*·\s*/, ''))}</a></li>`).join('') + '<li><a href="#sources">Sources</a></li></ol>';
+  side.innerHTML = h;
+  const setOpen = o => { document.body.classList.toggle('side-open', o); btn.setAttribute('aria-expanded', o); };
+  btn.onclick = e => { e.stopPropagation(); setOpen(!document.body.classList.contains('side-open')); };
+  document.addEventListener('click', e => { if (document.body.classList.contains('side-open') && (!side.contains(e.target) || e.target.closest('a'))) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  const links = [...side.querySelectorAll('.side-secs a')];
+  const spy = () => { let cur = secs[0]; secs.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .35) cur = s; });
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id)); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+})();
+
+</script>
+</body>
+</html>
